@@ -1,0 +1,80 @@
+# 2048
+
+A learning project for building the game runtime layer from scratch: window
+creation, an OpenGL surface presented to the compositor, rendering, and keyboard
+input. The rules are classic 2048: slide tiles, merge equal neighbors, reach 2048.
+
+The platform layer is written directly against each operating system's APIs
+instead of using SDL or another windowing library.
+
+## Stack
+
+- C++20 and CMake (>= 3.20)
+- Linux: native Wayland (`xdg-shell`) + EGL + xkbcommon
+- Windows: Win32 + WGL
+- OpenGL 3.3 core, loaded with a bundled GLAD-generated loader
+- Text rasterized with `stb_truetype` using the bundled Liberation Sans Bold font
+
+## Build and Run (Linux)
+
+Dependencies (Arch package names): `base-devel`, `cmake`, `pkgconf`,
+`wayland`, `libxkbcommon`, `libglvnd`, `mesa`.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/game2048
+```
+
+Run the logic tests:
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+## Build and Run (Windows)
+
+Requirements: Visual Studio 2022 with the "Desktop development with C++"
+workload, plus CMake.
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release
+.\build\Release\game2048.exe
+```
+
+The build copies the `assets/` directory next to the executable automatically.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Arrow keys or WASD | Move tiles |
+| R | Restart the current game |
+| Enter | Continue after reaching 2048 |
+| Escape | Quit |
+
+## Development Flags
+
+- `--frames N` renders `N` frames and exits; useful as a smoke test.
+- `--dump-frame PATH` writes the first rendered frame as a binary PPM image and
+  exits after that frame; useful for visual checks under a running compositor.
+
+## Repository Layout
+
+- `src/game/` — pure, platform-independent game rules.
+- `src/platform/` — window, input, and OpenGL context backends
+  (`platform_wayland.cpp`, `platform_win32.cpp`).
+- `src/render/` — OpenGL renderer, shaders, and text rendering.
+- `src/main.cpp` — application loop and input mapping.
+- `tests/` — dependency-free logic tests.
+- `third_party/` — vendored GLAD, `stb_truetype`, and generated `xdg-shell`
+  protocol code; see `third_party/README.md`.
+- `assets/` — bundled font and its license.
+- `docs/` — design notes and decision records.
+
+## Documentation
+
+- `AGENTS.md` — working rules for this repository.
+- `docs/design.md` — architecture and runtime overview.
+- `docs/decisions/0001-tech-stack.md` — rationale for the stack choices.

@@ -1,0 +1,63 @@
+# Agent Guide - 2048
+
+This repository is an independent game repository under the workspace `games/`
+directory. The workspace guide still applies; this file adds project-specific
+rules.
+
+## Goal
+
+Build 2048 as a learning project for the game runtime architecture: creating a
+window, presenting an OpenGL surface, rendering game state, and handling keyboard
+input. Keep the runtime small and understandable over feature-richness.
+
+## Constraints
+
+- Use C++20 and CMake (>= 3.20).
+- Do **not** add SDL, GLFW, SFML, or another windowing/input abstraction. The
+  platform layer must talk directly to Wayland/EGL/xkbcommon on Linux and to
+  Win32/WGL on Windows.
+- Keep the game rules in `src/game/` pure and independent of platform or
+  rendering code so they can be unit tested without a window.
+- Keep platform-specific code behind `src/platform/platform.hpp`; both backends
+  must implement the same interface and stay in sync.
+- Do not add third-party dependencies casually. Vendored code lives in
+  `third_party/` with source and license information in
+  `third_party/README.md`.
+- Keep the layout responsive to the actual window size. The Linux test
+  environment uses the niri tiling compositor, which resizes windows to tile
+  them; do not assume a fixed 600x700 window.
+- All code, comments, documentation, commit messages, and prompts must be in
+  English.
+
+## Code Conventions
+
+- C++20, standard library preferred; avoid exceptions and RTTI in runtime code.
+- `snake_case` for functions and methods, trailing underscore for private data
+  members (for example `rng_`), `PascalCase` for types.
+- Keep shaders and rendering details inside `src/render/`; expose a small
+  renderer interface.
+- Keep generated or vendored files unmodified.
+
+## Workflow
+
+1. Read `docs/design.md` and relevant decision records before changing
+   architecture.
+2. Make focused changes and add logic tests in `tests/game_test.cpp` for game
+   rule changes.
+3. Verify on Linux with a clean build and tests:
+
+   ```sh
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+   cmake --build build -j
+   ctest --test-dir build --output-on-failure
+   ```
+
+   If a Wayland session is available, smoke-test with
+   `./build/game2048 --frames 2 --dump-frame /tmp/2048-frame.ppm`.
+4. The Windows backend cannot be compiled in the Linux environment. If you
+   touch `src/platform/platform_win32.cpp` or shared platform headers, state
+   clearly that Windows compilation still needs verification on an MSVC machine.
+5. Record significant architecture decisions under `docs/decisions/` and keep
+   `docs/design.md` current.
+6. Commit changes in this repository, not in the workspace repository. Never
+   commit `build/` artifacts or local credentials.

@@ -1,0 +1,89 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake pkg-config libwayland-dev libegl-dev libxkbcommon-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          mkdir -p dist/game2048-linux-x64
+          cp build/game2048 dist/game2048-linux-x64/
+          cp -r assets dist/game2048-linux-x64/
+          cp README.md LICENSE dist/game2048-linux-x64/
+          tar -czf dist/game2048-linux-x64.tar.gz -C dist/game2048-linux-x64 .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: game2048-linux-x64
+          path: dist/game2048-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/game2048-windows-x64 | Out-Null
+          Copy-Item build/Release/game2048.exe dist/game2048-windows-x64/
+          Copy-Item build/Release/assets dist/game2048-windows-x64/assets -Recurse
+          Copy-Item README.md, LICENSE dist/game2048-windows-x64/
+          Compress-Archive -Path dist/game2048-windows-x64/* -DestinationPath dist/game2048-windows-x64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: game2048-windows-x64
+          path: dist/game2048-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

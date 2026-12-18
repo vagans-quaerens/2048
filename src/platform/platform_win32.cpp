@@ -161,7 +161,7 @@ struct Win32Window : Window {
         wc.style = CS_OWNDC;
         wc.lpfnWndProc = &Win32Window::wnd_proc;
         wc.hInstance = instance;
-        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); // IDC_ARROW
         wc.lpszClassName = kWindowClass;
         RegisterClassW(&wc);
 

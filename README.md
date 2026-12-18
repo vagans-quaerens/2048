@@ -78,3 +78,9 @@ The build copies the `assets/` directory next to the executable automatically.
 - `AGENTS.md` — working rules for this repository.
 - `docs/design.md` — architecture and runtime overview.
 - `docs/decisions/0001-tech-stack.md` — rationale for the stack choices.
+
+## License
+
+The project code is licensed under the MIT License; see `LICENSE`. Bundled
+third-party code and assets keep their own licenses, documented in
+`third_party/README.md` and `assets/`.

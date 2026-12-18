@@ -45,6 +45,21 @@ cmake --build build --config Release
 
 The build copies the `assets/` directory next to the executable automatically.
 
+## Continuous Integration and Downloads
+
+GitHub Actions builds and tests both platforms in Release mode on every push
+to `main` and every pull request. Pushing a tag such as `v0.1.0` also creates a
+GitHub Release with downloadable packages:
+
+- `game2048-linux-x64.tar.gz`
+- `game2048-windows-x64.zip`
+
+Each package contains the executable, the `assets/` folder, `README.md`, and
+`LICENSE`. Extract the archive and keep `assets/` next to the executable.
+Workflow artifacts are also available from each run page and are kept for 30
+days; release packages are permanent. See
+`docs/decisions/0002-ci-and-artifacts.md`.
+
 ## Controls
 
 | Key | Action |

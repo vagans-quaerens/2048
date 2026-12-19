@@ -11,3 +11,12 @@ the upstream definitions committed alongside them.
 
 The bundled font lives in `assets/` with its license file
 (`assets/LiberationSans-LICENSE.txt`).
+
+## Fetched Test Dependency
+
+GoogleTest v1.18.0 is fetched by CMake `FetchContent` during desktop configure
+and is not committed to the repository. Source:
+https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz
+(SHA-256 `6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5`).
+GoogleTest is distributed under the BSD-3-Clause license; its license file is
+included in the fetched source tree.

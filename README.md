@@ -26,11 +26,14 @@ cmake --build build -j
 ./build/game2048
 ```
 
-Run the logic tests:
+Run the tests:
 
 ```sh
 ctest --test-dir build --output-on-failure
 ```
+
+The first configure downloads GoogleTest v1.18.0 into the build directory
+(see `docs/decisions/0005-testing-with-googletest.md`).
 
 ## Build and Run (Windows)
 
@@ -84,7 +87,7 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
   parsing (`app::StartOptions`).
 - `src/main.cpp` — platform entry adapters (`main` on desktop, `android_main`
   on Android once the Android backend is present).
-- `tests/` — dependency-free tests for game logic and start options.
+- `tests/` — GoogleTest unit tests for game logic and start options.
 - `third_party/` — vendored GLAD, `stb_truetype`, and generated `xdg-shell`
   protocol code; see `third_party/README.md`.
 - `assets/` — bundled font and its license.
@@ -96,7 +99,7 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 - `docs/design.md` — architecture and runtime overview.
 - `docs/decisions/` — architecture and workflow decision records
   (`0001-tech-stack.md`, `0002-ci-and-artifacts.md`,
-  `0003-unified-entry-points.md`).
+  `0003-unified-entry-points.md`, `0005-testing-with-googletest.md`).
 
 ## License
 

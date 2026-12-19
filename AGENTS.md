@@ -44,13 +44,17 @@ input. Keep the runtime small and understandable over feature-richness.
 - Keep shaders and rendering details inside `src/render/`; expose a small
   renderer interface.
 - Keep generated or vendored files unmodified.
+- Unit tests use GoogleTest (fetched by CMake, test-only). Keep new test files
+  listed explicitly in `CMakeLists.txt`; add `TEST()` cases inside the existing
+  module test files when no new file is needed.
 
 ## Workflow
 
 1. Read `docs/design.md` and relevant decision records before changing
    architecture.
-2. Make focused changes and add tests for new behavior: `tests/game_test.cpp`
-   for game rule changes and `tests/options_test.cpp` for start option parsing.
+2. Make focused changes and add GoogleTest cases for new behavior in
+   `tests/game_test.cpp` for game rule changes and `tests/options_test.cpp` for
+   start option parsing.
 3. Verify on Linux with a clean build and tests:
 
    ```sh

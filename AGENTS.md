@@ -19,7 +19,12 @@ input. Keep the runtime small and understandable over feature-richness.
 - Keep the game rules in `src/game/` pure and independent of platform or
   rendering code so they can be unit tested without a window.
 - Keep platform-specific code behind `src/platform/platform.hpp`; both backends
-  must implement the same interface and stay in sync.
+  must implement the same interface and stay in sync. Pass platform-native
+  startup state explicitly via `platform::Startup`; avoid hidden global
+  platform state.
+- `src/main.cpp` contains the platform entry adapters (`main` on desktop,
+  `android_main` on Android) and the shared application loop. Keep
+  `#if defined(__ANDROID__)` limited to the entry includes/adapters.
 - Do not add third-party dependencies casually. Vendored code lives in
   `third_party/` with source and license information in
   `third_party/README.md`.

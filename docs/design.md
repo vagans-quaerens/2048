@@ -14,7 +14,8 @@ main.cpp
 `src/game/` has no dependency on the window system, OpenGL, or the renderer.
 The platform layer exposes an abstract `Window` interface plus a small set of
 logical keys and events. The renderer consumes a `Game` snapshot and draws into
-the current OpenGL context.
+the current OpenGL context. `src/main.cpp` contains the platform entry adapters
+and the shared application loop.
 
 ## Game Rules (`src/game/`)
 
@@ -37,12 +38,15 @@ the current OpenGL context.
 
 Common interface in `platform.hpp`:
 
+- `Startup`: platform-native launch data passed explicitly from the entry
+  point. Currently it carries a non-owning `android_app*` on Android and is
+  empty on desktop.
 - `Key`: cross-platform logical keys used by the game.
 - `Event`: quit, key down/up, or resize.
 - `Window`: `poll_event`, `wait_events`, `swap_buffers`, width/height queries,
   and `now_seconds`.
-- `create_window(config, error)`: creates the native window, OpenGL context,
-  and input state.
+- `create_window(config, startup, error)`: creates the native window, OpenGL
+  context, and input state using the explicit startup context.
 - `get_gl_proc(name)`: returns OpenGL function pointers for GLAD.
 - `executable_dir()`: directory of the running executable, used to locate
   bundled assets.
@@ -90,16 +94,28 @@ Common interface in `platform.hpp`:
   by value, dark text for low tiles and light text for higher tiles.
 - Overlays show `YOU WIN!` or `GAME OVER` with restart/continue hints.
 
-## Application Loop (`src/main.cpp`)
+## Entry Points and Application Loop (`src/main.cpp`)
 
-1. Parse development flags.
-2. Create the window and OpenGL context, load GLAD, report the GL version and
-   renderer.
-3. Initialize the renderer with the bundled font.
-4. Create a game with a time-based seed.
-5. Loop: render when dirty, present with `swap_buffers`, process input events,
+- `src/main.cpp` holds one thin adapter per platform entry ABI, selected with
+  `#if defined(__ANDROID__)`:
+  - desktop `main(argc, argv)` keeps the existing development-flag parsing and
+    calls the private `run_application(startup, max_frames, dump_frame_path)`
+    helper with a default `platform::Startup`;
+  - Android `extern "C" android_main(android_app*)` stores the non-owning
+    NativeActivity pointer in `platform::Startup` and calls the same helper
+    with default options.
+- The Android branch is compiled and linked when the Android platform backend
+  and packaging are added.
+
+The shared helper in `src/main.cpp`:
+
+1. Create the window and OpenGL context using `platform::Startup`, load GLAD,
+   report the GL version and renderer.
+2. Initialize the renderer with the bundled font.
+3. Create a game with a time-based seed.
+4. Loop: render when dirty, present with `swap_buffers`, process input events,
    then block for events if nothing remains to draw.
-6. Map keys: arrows/WASD move, R restarts, Enter continues after a win, Escape
+5. Map keys: arrows/WASD move, R restarts, Enter continues after a win, Escape
    or window close quits.
 
 Development flags:

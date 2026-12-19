@@ -80,7 +80,8 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 - `src/platform/` — window, input, and OpenGL context backends
   (`platform_wayland.cpp`, `platform_win32.cpp`).
 - `src/render/` — OpenGL renderer, shaders, and text rendering.
-- `src/main.cpp` — application loop and input mapping.
+- `src/main.cpp` — platform entry adapters (`main` on desktop, `android_main`
+  on Android once the Android backend is present) and the application loop.
 - `tests/` — dependency-free logic tests.
 - `third_party/` — vendored GLAD, `stb_truetype`, and generated `xdg-shell`
   protocol code; see `third_party/README.md`.
@@ -91,7 +92,9 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 
 - `AGENTS.md` — working rules for this repository.
 - `docs/design.md` — architecture and runtime overview.
-- `docs/decisions/0001-tech-stack.md` — rationale for the stack choices.
+- `docs/decisions/` — architecture and workflow decision records
+  (`0001-tech-stack.md`, `0002-ci-and-artifacts.md`,
+  `0003-unified-entry-points.md`).
 
 ## License
 

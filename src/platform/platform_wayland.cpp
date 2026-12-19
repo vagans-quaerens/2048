@@ -6,11 +6,13 @@
 #include <wayland-egl.h>
 #include <xkbcommon/xkbcommon.h>
 
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstring>
 #include <deque>
 #include <dlfcn.h>
+#include <fstream>
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/mman.h>
@@ -88,12 +90,22 @@ struct WaylandWindow : Window {
     int pending_height = 0;
     bool configured = false;
     bool failed = false;
+    std::atomic<bool> quit_requested{false};
+    int wake_pipe[2] = {-1, -1};
     std::deque<Event> events;
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
 
     ~WaylandWindow() override { teardown(); }
 
     void teardown() {
+        if (wake_pipe[0] >= 0) {
+            close(wake_pipe[0]);
+            wake_pipe[0] = -1;
+        }
+        if (wake_pipe[1] >= 0) {
+            close(wake_pipe[1]);
+            wake_pipe[1] = -1;
+        }
         if (egl_display != EGL_NO_DISPLAY) {
             eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             if (egl_surface != EGL_NO_SURFACE) {
@@ -396,6 +408,17 @@ struct WaylandWindow : Window {
     bool initialize(const Config& config, std::string& error) {
         width_ = config.width > 0 ? config.width : 600;
         height_ = config.height > 0 ? config.height : 700;
+        if (pipe(wake_pipe) != 0) {
+            error = "pipe failed for quit wakeup";
+            return false;
+        }
+        for (int fd : wake_pipe) {
+            const int flags = fcntl(fd, F_GETFL, 0);
+            if (flags >= 0) {
+                fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+            }
+            fcntl(fd, F_SETFD, FD_CLOEXEC);
+        }
         display = wl_display_connect(nullptr);
         if (display == nullptr) {
             error = "wl_display_connect failed (is WAYLAND_DISPLAY set?)";
@@ -490,7 +513,45 @@ struct WaylandWindow : Window {
         return true;
     }
 
+    void wake_wait() {
+        const int fd = wake_pipe[1];
+        if (fd < 0) {
+            return;
+        }
+        const char byte = 1;
+        ssize_t written = 0;
+        do {
+            written = write(fd, &byte, 1);
+        } while (written < 0 && errno == EINTR);
+    }
+
+    void drain_wake() {
+        const int fd = wake_pipe[0];
+        if (fd < 0) {
+            return;
+        }
+        char buffer[64];
+        ssize_t count = 0;
+        do {
+            count = read(fd, buffer, sizeof(buffer));
+        } while (count > 0 || (count < 0 && errno == EINTR));
+    }
+
+    void request_quit() override {
+        if (!quit_requested.exchange(true)) {
+            wake_wait();
+        }
+    }
+
+    bool has_surface() const override { return true; }
+
     bool poll_event(Event& out) override {
+        if (events.empty() && quit_requested.exchange(false)) {
+            drain_wake();
+            out = Event{};
+            out.type = Event::Type::Quit;
+            return true;
+        }
         if (events.empty()) {
             dispatch_nonblocking();
             if (events.empty() && failed) {
@@ -511,6 +572,9 @@ struct WaylandWindow : Window {
         if (!events.empty() || display == nullptr) {
             return;
         }
+        if (quit_requested.load()) {
+            return;
+        }
         while (wl_display_prepare_read(display) != 0) {
             if (wl_display_dispatch_pending(display) < 0) {
                 failed = true;
@@ -522,17 +586,26 @@ struct WaylandWindow : Window {
             failed = true;
             return;
         }
-        pollfd pfd{};
-        pfd.fd = wl_display_get_fd(display);
-        pfd.events = POLLIN;
-        const int rc = poll(&pfd, 1, timeout_ms);
-        if (rc > 0 && (pfd.revents & POLLIN) != 0) {
+        pollfd pfds[2]{};
+        pfds[0].fd = wl_display_get_fd(display);
+        pfds[0].events = POLLIN;
+        nfds_t nfds = 1;
+        if (wake_pipe[0] >= 0) {
+            pfds[1].fd = wake_pipe[0];
+            pfds[1].events = POLLIN;
+            nfds = 2;
+        }
+        const int rc = poll(pfds, nfds, timeout_ms);
+        if (rc > 0 && (pfds[0].revents & POLLIN) != 0) {
             if (wl_display_read_events(display) < 0) {
                 failed = true;
                 return;
             }
         } else {
             wl_display_cancel_read(display);
+        }
+        if (rc > 0 && nfds > 1 && (pfds[1].revents & POLLIN) != 0) {
+            drain_wake();
         }
         if (wl_display_dispatch_pending(display) < 0) {
             failed = true;
@@ -554,16 +627,6 @@ struct WaylandWindow : Window {
     }
 };
 
-} // namespace
-
-GLProc get_gl_proc(const char* name) {
-    void* proc = reinterpret_cast<void*>(eglGetProcAddress(name));
-    if (proc == nullptr) {
-        proc = dlsym(RTLD_DEFAULT, name);
-    }
-    return reinterpret_cast<GLProc>(proc);
-}
-
 std::string executable_dir() {
     char buffer[4096];
     const ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
@@ -580,6 +643,77 @@ std::string executable_dir() {
         return "/";
     }
     return path.substr(0, slash);
+}
+
+bool try_read_file(const std::string& path, std::vector<unsigned char>& out,
+                   std::string& error) {
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    if (!in) {
+        error = "cannot open " + path;
+        return false;
+    }
+    const std::streampos end = in.tellg();
+    if (end < 0) {
+        error = "cannot determine size of " + path;
+        return false;
+    }
+    in.seekg(0, std::ios::beg);
+    if (!in) {
+        error = "cannot seek in " + path;
+        return false;
+    }
+    const auto size = static_cast<size_t>(end);
+    out.resize(size);
+    if (size > 0) {
+        in.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(size));
+        if (!in || in.gcount() != static_cast<std::streamsize>(size)) {
+            out.clear();
+            error = "cannot read " + path;
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+GLProc get_gl_proc(const char* name) {
+    void* proc = reinterpret_cast<void*>(eglGetProcAddress(name));
+    if (proc == nullptr) {
+        proc = dlsym(RTLD_DEFAULT, name);
+    }
+    return reinterpret_cast<GLProc>(proc);
+}
+
+std::vector<unsigned char> load_asset(const PlatformContext&, const std::string& name,
+                                      std::string& error) {
+    error.clear();
+    std::vector<std::string> candidates;
+    candidates.push_back(executable_dir() + "/assets/" + name);
+#ifdef GAME2048_SOURCE_ASSET_DIR
+    candidates.push_back(std::string(GAME2048_SOURCE_ASSET_DIR) + "/" + name);
+#endif
+    candidates.push_back("assets/" + name);
+
+    std::string searched;
+    std::string last_error;
+    for (const std::string& path : candidates) {
+        if (!searched.empty()) {
+            searched += ", ";
+        }
+        searched += path;
+        std::vector<unsigned char> data;
+        std::string read_error;
+        if (try_read_file(path, data, read_error)) {
+            return data;
+        }
+        last_error = read_error;
+    }
+    error = "failed to load asset \"" + name + "\" (searched: " + searched + ")";
+    if (!last_error.empty()) {
+        error += "; last error: " + last_error;
+    }
+    return {};
 }
 
 std::unique_ptr<Window> create_window(const Config& config, const PlatformContext&,

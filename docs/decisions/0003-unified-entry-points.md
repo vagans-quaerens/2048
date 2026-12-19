@@ -21,15 +21,15 @@ the two entry adapters.
   - desktop: `main(argc, argv)` forwards its arguments to the shared loop
     helper;
   - Android: `extern "C" android_main(android_app*)` stores the non-owning
-    NativeActivity pointer in `platform::PlatformContext` and calls the shared loop
+    NativeActivity pointer in `vq::platform::PlatformContext` and calls the shared loop
     helper with default options.
 - The existing application loop stays in `src/main.cpp` as a private
-  `run_application(const platform::PlatformContext&, int argc, char** argv)`
+  `run_application(const vq::platform::PlatformContext&, int argc, char** argv)`
   helper, which parses the desktop development flags. No separate application
   module or option-parsing layer is introduced.
-- Add `platform::PlatformContext` as the explicit carrier for platform-native
+- Add `vq::platform::PlatformContext` as the explicit carrier for platform-native
   launch state. For now it only carries the non-owning `android_app*` on
-  Android, and it is passed to `platform::create_window(config, context, error)`.
+  Android, and it is passed to `vq::platform::create_window(config, context, error)`.
 - Conditional compilation in application code stays limited to the entry
   includes and entry adapters in `src/main.cpp`; platform-specific code stays
   in `src/platform/`.
@@ -39,9 +39,9 @@ the two entry adapters.
 - The diff is small and desktop behavior is unchanged, including existing
   command-line parsing behavior and tests.
 - Window creation no longer needs a hidden global setter for Android state;
-  follow-up Android work can consume `platform::PlatformContext` explicitly.
+  follow-up Android work can consume `vq::platform::PlatformContext` explicitly.
 - The Android branch of `src/main.cpp` is compiled and exercised only once the
   Android platform backend and packaging are added in a follow-up change.
 - If future platforms need more platform context data,
-  `platform::PlatformContext` can be extended or an application module can be
+  `vq::platform::PlatformContext` can be extended or an application module can be
   extracted when the need is proven.

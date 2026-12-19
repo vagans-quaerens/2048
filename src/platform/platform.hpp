@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #if defined(__ANDROID__)
 struct android_app;
@@ -25,11 +26,27 @@ enum class Key {
 };
 
 struct Event {
-    enum class Type { Quit, KeyDown, KeyUp, Resize };
+    enum class Type {
+        Quit,
+        KeyDown,
+        KeyUp,
+        Resize,
+        TouchDown,
+        TouchMove,
+        TouchUp,
+        TouchCancel,
+        SurfaceCreated,
+        SurfaceDestroyed,
+    };
+
     Type type = Type::Quit;
     Key key = Key::Unknown;
     int width = 0;
     int height = 0;
+    // Touch position in surface pixels (same coordinate space as width/height).
+    float x = 0.0f;
+    float y = 0.0f;
+    int pointer_id = 0;
 };
 
 struct Config {
@@ -54,24 +71,36 @@ public:
     // Non-blocking: returns true when an event was written to out.
     virtual bool poll_event(Event& out) = 0;
     virtual void wait_events(int timeout_ms) = 0;
+
+    // Surface/context state. Desktop windows always have a surface until quit.
+    // On Android a surface can be destroyed and recreated (for example when the
+    // app goes to the background); rendering is only valid while has_surface()
+    // is true. width()/height() return 0 while no surface is available.
+    virtual bool has_surface() const = 0;
     virtual void swap_buffers() = 0;
     virtual int width() const = 0;
     virtual int height() const = 0;
     virtual double now_seconds() const = 0;
+
+    // Requests the application to stop and causes a Quit event to be delivered.
+    virtual void request_quit() = 0;
 };
 
 using GLProc = void (*)();
 
-// Creates a native window and an OpenGL 3.3 core context, current on this thread.
+// Creates the native window and graphics context, current on this thread.
 // Startup carries platform-native launch data (for example the Android
-// NativeActivity state). Returns nullptr on failure and sets error.
+// NativeActivity state). On Android this waits until the first native
+// window/surface is available. Returns nullptr on failure and sets error.
 std::unique_ptr<Window> create_window(const Config& config, const Startup& startup,
                                        std::string& error);
 
-// Loader passed to gladLoadGL.
+// Desktop OpenGL only. Android links OpenGL ES 3 directly and does not call this.
 GLProc get_gl_proc(const char* name);
 
-// Directory containing the running executable, without a trailing separator.
-std::string executable_dir();
+// Loads a bundled asset (for example "LiberationSans-Bold.ttf") into memory.
+// Returns an empty vector and sets error on failure.
+std::vector<unsigned char> load_asset(const Startup& startup, const std::string& name,
+                                      std::string& error);
 
 } // namespace platform

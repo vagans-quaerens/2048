@@ -6,9 +6,11 @@
 #include <windows.h>
 #include <GL/gl.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <deque>
+#include <fstream>
 #include <string>
 
 #ifndef WGL_CONTEXT_MAJOR_VERSION_ARB
@@ -62,6 +64,7 @@ struct Win32Window : Window {
     HGLRC glrc = nullptr;
     int width_ = 600;
     int height_ = 700;
+    std::atomic<bool> quit_requested{false};
     std::deque<Event> events;
     std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
 
@@ -263,6 +266,17 @@ struct Win32Window : Window {
         MsgWaitForMultipleObjects(0, nullptr, FALSE, timeout, QS_ALLINPUT);
     }
 
+    void request_quit() override {
+        if (quit_requested.exchange(true)) {
+            return;
+        }
+        if (hwnd != nullptr) {
+            PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        }
+    }
+
+    bool has_surface() const override { return true; }
+
     void swap_buffers() override { SwapBuffers(hdc); }
     int width() const override { return width_; }
     int height() const override { return height_; }
@@ -271,6 +285,53 @@ struct Win32Window : Window {
             .count();
     }
 };
+
+std::string executable_dir() {
+    char buffer[MAX_PATH];
+    const DWORD len = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+    if (len == 0) {
+        return ".";
+    }
+    std::string path(buffer, buffer + len);
+    const auto slash = path.find_last_of("\\/");
+    if (slash == std::string::npos) {
+        return ".";
+    }
+    if (slash == 0) {
+        return path.substr(0, 1);
+    }
+    return path.substr(0, slash);
+}
+
+bool try_read_file(const std::string& path, std::vector<unsigned char>& out,
+                   std::string& error) {
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    if (!in) {
+        error = "cannot open " + path;
+        return false;
+    }
+    const std::streampos end = in.tellg();
+    if (end < 0) {
+        error = "cannot determine size of " + path;
+        return false;
+    }
+    in.seekg(0, std::ios::beg);
+    if (!in) {
+        error = "cannot seek in " + path;
+        return false;
+    }
+    const auto size = static_cast<size_t>(end);
+    out.resize(size);
+    if (size > 0) {
+        in.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(size));
+        if (!in || in.gcount() != static_cast<std::streamsize>(size)) {
+            out.clear();
+            error = "cannot read " + path;
+            return false;
+        }
+    }
+    return true;
+}
 
 } // namespace
 
@@ -291,18 +352,35 @@ GLProc get_gl_proc(const char* name) {
     return reinterpret_cast<GLProc>(GetProcAddress(opengl32, name));
 }
 
-std::string executable_dir() {
-    char buffer[MAX_PATH];
-    const DWORD len = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
-    if (len == 0) {
-        return ".";
+std::vector<unsigned char> load_asset(const Startup&, const std::string& name,
+                                      std::string& error) {
+    error.clear();
+    std::vector<std::string> candidates;
+    candidates.push_back(executable_dir() + "/assets/" + name);
+#ifdef GAME2048_SOURCE_ASSET_DIR
+    candidates.push_back(std::string(GAME2048_SOURCE_ASSET_DIR) + "/" + name);
+#endif
+    candidates.push_back("assets/" + name);
+
+    std::string searched;
+    std::string last_error;
+    for (const std::string& path : candidates) {
+        if (!searched.empty()) {
+            searched += ", ";
+        }
+        searched += path;
+        std::vector<unsigned char> data;
+        std::string read_error;
+        if (try_read_file(path, data, read_error)) {
+            return data;
+        }
+        last_error = read_error;
     }
-    std::string path(buffer, buffer + len);
-    const auto slash = path.find_last_of("\\/");
-    if (slash == std::string::npos) {
-        return ".";
+    error = "failed to load asset \"" + name + "\" (searched: " + searched + ")";
+    if (!last_error.empty()) {
+        error += "; last error: " + last_error;
     }
-    return path.substr(0, slash);
+    return {};
 }
 
 std::unique_ptr<Window> create_window(const Config& config, const Startup&, std::string& error) {

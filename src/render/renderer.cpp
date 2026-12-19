@@ -1,6 +1,6 @@
 #include "render/renderer.hpp"
 
-#include <glad/gl.h>
+#include "render/gl.hpp"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
@@ -11,8 +11,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -79,7 +77,6 @@ Color tile_text_color(int value) {
 }
 
 const char* kShapeVertexSrc = R"GLSL(
-#version 330 core
 layout(location = 0) in vec2 a_pos;
 uniform vec4 u_rect;
 uniform vec2 u_viewport;
@@ -94,7 +91,6 @@ void main() {
 )GLSL";
 
 const char* kShapeFragmentSrc = R"GLSL(
-#version 330 core
 in vec2 v_local;
 uniform vec2 u_rect_size;
 uniform float u_radius;
@@ -112,7 +108,6 @@ void main() {
 )GLSL";
 
 const char* kTextVertexSrc = R"GLSL(
-#version 330 core
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec2 a_uv;
 uniform vec2 u_viewport;
@@ -126,7 +121,6 @@ void main() {
 )GLSL";
 
 const char* kTextFragmentSrc = R"GLSL(
-#version 330 core
 in vec2 v_uv;
 uniform sampler2D u_atlas;
 uniform vec4 u_color;
@@ -137,9 +131,10 @@ void main() {
 }
 )GLSL";
 
-GLuint compile_shader(GLenum type, const char* source, std::string& error) {
+GLuint compile_shader(GLenum type, const std::string& source, std::string& error) {
     const GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, nullptr);
+    const char* source_ptr = source.c_str();
+    glShaderSource(shader, 1, &source_ptr, nullptr);
     glCompileShader(shader);
     GLint ok = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
@@ -155,7 +150,9 @@ GLuint compile_shader(GLenum type, const char* source, std::string& error) {
     return shader;
 }
 
-GLuint link_program(const char* vertex_src, const char* fragment_src, std::string& error) {
+GLuint link_program(const char* vertex_body, const char* fragment_body, std::string& error) {
+    const std::string vertex_src = std::string(GAME2048_GLSL_HEADER) + vertex_body;
+    const std::string fragment_src = std::string(GAME2048_GLSL_HEADER) + fragment_body;
     const GLuint vs = compile_shader(GL_VERTEX_SHADER, vertex_src, error);
     if (vs == 0) {
         return 0;
@@ -254,7 +251,7 @@ struct Renderer::Impl {
         ready = false;
     }
 
-    bool initialize(const std::string& font_path, std::string& error) {
+    bool initialize(const std::vector<unsigned char>& font_bytes, std::string& error) {
         shape_program = link_program(kShapeVertexSrc, kShapeFragmentSrc, error);
         if (shape_program == 0) {
             return false;
@@ -299,16 +296,9 @@ struct Renderer::Impl {
                               reinterpret_cast<void*>(2 * sizeof(float)));
         glBindVertexArray(0);
 
-        // Load font and bake ASCII atlas.
-        std::ifstream file(font_path, std::ios::binary);
-        if (!file) {
-            error = "could not open font file: " + font_path;
-            return false;
-        }
-        std::vector<unsigned char> font_bytes((std::istreambuf_iterator<char>(file)),
-                                              std::istreambuf_iterator<char>());
+        // Bake ASCII atlas from the provided font bytes.
         if (font_bytes.empty()) {
-            error = "font file is empty: " + font_path;
+            error = "font data is empty";
             return false;
         }
         std::vector<unsigned char> bitmap(static_cast<size_t>(kAtlasWidth) * kAtlasHeight, 0);
@@ -573,11 +563,11 @@ Renderer::Renderer() : impl_(std::make_unique<Impl>()) {}
 
 Renderer::~Renderer() { shutdown(); }
 
-bool Renderer::init(const std::string& font_path, std::string& error) {
+bool Renderer::init(const std::vector<unsigned char>& font_bytes, std::string& error) {
     if (impl_->ready) {
         return true;
     }
-    if (!impl_->initialize(font_path, error)) {
+    if (!impl_->initialize(font_bytes, error)) {
         impl_->destroy();
         return false;
     }

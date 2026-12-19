@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace game2048 {
 class Game;
@@ -14,8 +15,12 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    bool init(const std::string& font_path, std::string& error);
+    // Initializes GL resources using the given TrueType font bytes.
+    // Requires a current OpenGL 3.3 core or OpenGL ES 3 context.
+    bool init(const std::vector<unsigned char>& font_bytes, std::string& error);
     void render(const game2048::Game& game, int width, int height);
+
+    // Releases GL resources. Must be called while the GL context is current.
     void shutdown();
 
 private:

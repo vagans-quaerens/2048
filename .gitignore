@@ -3,3 +3,7 @@ build-*/
 .cache/
 .vs/
 *.user
+.gradle/
+.cxx/
+local.properties
+*.apk

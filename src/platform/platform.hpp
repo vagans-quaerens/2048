@@ -55,8 +55,8 @@ struct Config {
     int height = 700;
 };
 
-// Platform-native startup data passed explicitly from the entry point.
-struct Startup {
+// Platform-native launch context passed explicitly from the entry point.
+struct PlatformContext {
 #if defined(__ANDROID__)
     // Android: non-owning pointer to the NativeActivity state, valid for the
     // lifetime of android_main().
@@ -89,18 +89,18 @@ public:
 using GLProc = void (*)();
 
 // Creates the native window and graphics context, current on this thread.
-// Startup carries platform-native launch data (for example the Android
-// NativeActivity state). On Android this waits until the first native
+// PlatformContext carries platform-native launch data (for example the
+// Android NativeActivity state). On Android this waits until the first native
 // window/surface is available. Returns nullptr on failure and sets error.
-std::unique_ptr<Window> create_window(const Config& config, const Startup& startup,
-                                       std::string& error);
+std::unique_ptr<Window> create_window(const Config& config,
+                                       const PlatformContext& context, std::string& error);
 
 // Desktop OpenGL only. Android links OpenGL ES 3 directly and does not call this.
 GLProc get_gl_proc(const char* name);
 
 // Loads a bundled asset (for example "LiberationSans-Bold.ttf") into memory.
 // Returns an empty vector and sets error on failure.
-std::vector<unsigned char> load_asset(const Startup& startup, const std::string& name,
-                                      std::string& error);
+std::vector<unsigned char> load_asset(const PlatformContext& context,
+                                      const std::string& name, std::string& error);
 
 } // namespace platform

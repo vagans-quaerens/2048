@@ -352,7 +352,7 @@ GLProc get_gl_proc(const char* name) {
     return reinterpret_cast<GLProc>(GetProcAddress(opengl32, name));
 }
 
-std::vector<unsigned char> load_asset(const Startup&, const std::string& name,
+std::vector<unsigned char> load_asset(const PlatformContext&, const std::string& name,
                                       std::string& error) {
     error.clear();
     std::vector<std::string> candidates;
@@ -383,7 +383,8 @@ std::vector<unsigned char> load_asset(const Startup&, const std::string& name,
     return {};
 }
 
-std::unique_ptr<Window> create_window(const Config& config, const Startup&, std::string& error) {
+std::unique_ptr<Window> create_window(const Config& config, const PlatformContext&,
+                                       std::string& error) {
     auto window = std::make_unique<Win32Window>();
     if (!window->initialize(config, error)) {
         return nullptr;

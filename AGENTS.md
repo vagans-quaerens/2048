@@ -25,7 +25,7 @@ over feature-richness.
   services.
 - Keep platform-specific code behind `src/platform/platform.hpp`; all backends
   must implement the same interface and stay in sync. Pass platform-native
-  startup state explicitly via `platform::Startup`; avoid hidden global
+  launch context explicitly via `platform::PlatformContext`; avoid hidden global
   platform state.
 - Rendering must work with both desktop OpenGL 3.3 core and OpenGL ES 3.0
   through the compile-time selection in `src/render/gl.hpp`; keep shaders valid

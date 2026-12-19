@@ -5,13 +5,13 @@
 #include <android_native_app_glue.h>
 
 extern "C" void android_main(struct android_app* state) {
-    platform::Startup startup{};
-    startup.android_app = state;
-    app::run_application(startup, 0, nullptr);
+    platform::PlatformContext context{};
+    context.android_app = state;
+    app::run_application(context, 0, nullptr);
 }
 #else
 int main(int argc, char** argv) {
-    platform::Startup startup{};
-    return app::run_application(startup, argc, argv);
+    platform::PlatformContext context{};
+    return app::run_application(context, argc, argv);
 }
 #endif

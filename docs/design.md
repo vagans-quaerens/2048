@@ -39,10 +39,10 @@ assets. `src/main.cpp` contains only thin platform entry adapters.
 
 ## Application Layer (`src/app/`)
 
-- `app::run_application(const platform::Startup& startup, int argc, char** argv)`
-  runs the shared loop. Desktop `src/main.cpp` passes its arguments; Android
-  `android_main` passes `platform::Startup` carrying the non-owning
-  `android_app*` and `(0, nullptr)`.
+- `app::run_application(const platform::PlatformContext& context, int argc,
+  char** argv)` runs the shared loop. Desktop `src/main.cpp` passes its
+  arguments; Android `android_main` passes `platform::PlatformContext` carrying
+  the non-owning `android_app*` and `(0, nullptr)`.
 - `action_for_key(platform::Key)` maps logical keys to `InputAction`:
   arrows/WASD move, R restarts, Enter continues after a win, Escape quits.
 - `TouchGesture` recognizes single-finger swipes and taps from touch events.
@@ -53,9 +53,9 @@ assets. `src/main.cpp` contains only thin platform entry adapters.
 
 Common interface in `platform.hpp`:
 
-- `Startup`: platform-native launch data passed explicitly from the entry
-  point. Currently it carries a non-owning `android_app*` on Android and is
-  empty on desktop.
+- `PlatformContext`: platform-native launch data passed explicitly from the
+  entry point. Currently it carries a non-owning `android_app*` on Android and
+  is empty on desktop.
 - `Key`: cross-platform logical keys used by the game.
 - `Event`: `Quit`, `KeyDown`, `KeyUp`, `Resize`, `TouchDown`, `TouchMove`,
   `TouchUp`, `TouchCancel`, `SurfaceCreated`, `SurfaceDestroyed`. Touch
@@ -63,11 +63,11 @@ Common interface in `platform.hpp`:
 - `Window`: `poll_event`, `wait_events`, `has_surface`, `swap_buffers`,
   `width`/`height` (surface pixels, 0 when no surface), `now_seconds`, and
   `request_quit` (which causes a `Quit` event to be delivered).
-- `create_window(config, startup, error)`: creates the native window, graphics
-  context, and input state using the explicit startup context. On Android it
+- `create_window(config, context, error)`: creates the native window, graphics
+  context, and input state using the explicit platform context. On Android it
   waits until the first surface is available.
 - `get_gl_proc(name)`: desktop-only OpenGL function pointers for GLAD.
-- `load_asset(startup, name, error)`: loads a bundled asset (for example the
+- `load_asset(context, name, error)`: loads a bundled asset (for example the
   font) into memory.
 - `executable_dir()`: directory of the running executable, used by desktop
   backends to locate bundled assets.
@@ -107,8 +107,8 @@ Common interface in `platform.hpp`:
 - Pure C++ NativeActivity + `android_native_app_glue`, EGL + OpenGL ES 3.0,
   with no Java/Kotlin code.
 - `src/main.cpp` defines `extern "C" android_main(android_app*)`, which
-  stores the non-owning NativeActivity pointer in `platform::Startup` and calls
-  `app::run_application(startup, 0, nullptr)`.
+  stores the non-owning NativeActivity pointer in `platform::PlatformContext` and
+  calls `app::run_application(context, 0, nullptr)`.
 - Gradle project under `android/` (AGP 8.13.1, Gradle wrapper 8.13, namespace
   and applicationId `org.vagansquaerens.game2048`, compileSdk/targetSdk 36,
   minSdk 24, ABIs `arm64-v8a` and `x86_64`). The manifest sets fixed portrait
@@ -140,7 +140,7 @@ Common interface in `platform.hpp`:
   Android. `gl.cpp` implements `init_gl()` (GLAD loading on desktop, context
   validation on Android) and `gl_info_string()`.
 - `Renderer::init(font_bytes, error)` takes font bytes loaded via
-  `platform::load_asset(startup, name, error)`. Shaders and rendering are adapted for GLSL ES 3.00;
+  `platform::load_asset(context, name, error)`. Shaders and rendering are adapted for GLSL ES 3.00;
   desktop placement and layout behavior are unchanged.
 - Rounded rectangles are drawn as a unit quad with a signed-distance-field
   fragment shader for anti-aliased corners.
@@ -160,12 +160,12 @@ Common interface in `platform.hpp`:
 
 1. `src/main.cpp` provides the platform entry adapters: desktop `main()`
    passes its arguments, and Android `android_main()` stores the non-owning
-   NativeActivity pointer in `platform::Startup` and passes `(0, nullptr)`.
-   Both call `app::run_application(startup, argc, argv)`.
+   NativeActivity pointer in `platform::PlatformContext` and passes
+   `(0, nullptr)`. Both call `app::run_application(context, argc, argv)`.
 2. Parse desktop development flags, create the window and graphics context
-   using `platform::Startup`, initialize GL (`init_gl`), and report the GL
+   using `platform::PlatformContext`, initialize GL (`init_gl`), and report the GL
    version and renderer.
-3. Load the bundled font through `platform::load_asset(startup, name, error)`
+3. Load the bundled font through `platform::load_asset(context, name, error)`
    and initialize the renderer with the bytes.
 4. Create a game with a time-based seed.
 5. Loop: render when dirty and a surface is available, present with

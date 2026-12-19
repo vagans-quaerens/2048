@@ -148,7 +148,7 @@ Desktop builds support:
 - `docs/decisions/0002-ci-and-artifacts.md` — CI jobs and downloadable
   artifacts.
 - `docs/decisions/0003-unified-entry-points.md` — entry adapters and explicit
-  startup state.
+  platform context.
 - `docs/decisions/0004-android-platform.md` — Android platform base decisions.
 
 ## License

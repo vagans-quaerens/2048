@@ -23,10 +23,10 @@ the app goes to the background.
 ### Shared application and platform layers
 
 - Move the shared application loop into `src/app/app.cpp`,
-  `app::run_application(const platform::Startup&, int argc, char** argv)`.
+  `app::run_application(const platform::PlatformContext&, int argc, char** argv)`.
   `src/main.cpp` keeps the thin desktop `main()` and Android `android_main()`
-  adapters and passes platform-native startup data explicitly through
-  `platform::Startup`.
+  adapters and passes platform-native launch data explicitly through
+  `platform::PlatformContext`.
 - Put key mapping and touch swipe/tap recognition in `src/app/input.{hpp,cpp}`,
   covered by CTest input tests (`game2048_input_tests`).
 - Expand the platform interface in `src/platform/platform.hpp`:
@@ -35,7 +35,7 @@ the app goes to the background.
   - `Window`: `has_surface()`, `request_quit()`, `width()`/`height()` in
     surface pixels (0 without a surface), `swap_buffers()`, `poll_event`,
     `wait_events`, `now_seconds`.
-  - `platform::load_asset(startup, name, error)` replaces direct filesystem
+  - `platform::load_asset(context, name, error)` replaces direct filesystem
     font lookup; the renderer's `init` takes font bytes from platform assets.
   - `get_gl_proc` is desktop-only; Android links OpenGL ES 3 directly.
 - Desktop `create_window` keeps its Wayland/EGL/OpenGL 3.3 core behavior and

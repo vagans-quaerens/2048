@@ -633,9 +633,9 @@ GLProc get_gl_proc(const char* name) {
     return nullptr;
 }
 
-std::vector<unsigned char> load_asset(const Startup& startup, const std::string& name,
-                                      std::string& error) {
-    ::android_app* app = startup.android_app;
+std::vector<unsigned char> load_asset(const PlatformContext& context,
+                                      const std::string& name, std::string& error) {
+    ::android_app* app = context.android_app;
     if (app == nullptr || app->activity == nullptr ||
         app->activity->assetManager == nullptr) {
         error = "Android asset manager is not available";
@@ -684,12 +684,12 @@ std::vector<unsigned char> load_asset(const Startup& startup, const std::string&
     return data;
 }
 
-std::unique_ptr<Window> create_window(const Config& config, const Startup& startup,
-                                       std::string& error) {
+std::unique_ptr<Window> create_window(const Config& config,
+                                       const PlatformContext& context, std::string& error) {
     (void)config;
-    ::android_app* app = startup.android_app;
+    ::android_app* app = context.android_app;
     if (app == nullptr) {
-        error = "platform::Startup.android_app is null; invoke from android_main()";
+        error = "platform::PlatformContext.android_app is null; invoke from android_main()";
         return nullptr;
     }
     if (app->activity == nullptr) {

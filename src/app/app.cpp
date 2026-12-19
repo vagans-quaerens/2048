@@ -295,13 +295,13 @@ void run_loop(AppState& state) {
 
 namespace app {
 
-int run_application(const platform::Startup& startup, int argc, char** argv) {
+int run_application(const platform::PlatformContext& context, int argc, char** argv) {
     AppState state;
     state.options = parse_options(argc, argv);
 
     std::string error;
     auto window =
-        platform::create_window({"2048", kWindowWidth, kWindowHeight}, startup, error);
+        platform::create_window({"2048", kWindowWidth, kWindowHeight}, context, error);
     if (window == nullptr) {
         std::cerr << "Failed to create window: " << error << "\n";
         return 1;
@@ -314,7 +314,7 @@ int run_application(const platform::Startup& startup, int argc, char** argv) {
     }
 
     std::vector<unsigned char> font_bytes =
-        platform::load_asset(startup, "LiberationSans-Bold.ttf", error);
+        platform::load_asset(context, "LiberationSans-Bold.ttf", error);
     if (font_bytes.empty()) {
         std::cerr << "Failed to load font asset: " << error << "\n";
         return 1;

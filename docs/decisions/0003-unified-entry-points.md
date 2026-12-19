@@ -9,24 +9,23 @@ glue thread. Both entry points eventually start the same application loop.
 
 Two separate entry files are valid, but they spread the entry adapters across
 files. A global `android_app*` setter in the platform layer would hide the
-dependency of window creation on the Android activity state, and the shared
-entry should not take fake `argc`/`argv` values on Android. This change keeps
-the existing application loop and desktop option parsing in place; it only
-introduces the minimal cross-platform entry interface needed to combine the
-two entry adapters.
+dependency of window creation on the Android activity state. This change keeps
+the existing application loop and desktop option parsing behavior in place; it
+only introduces the minimal cross-platform entry interface needed to combine
+the two entry adapters.
 
 ## Decision
 
 - Keep a single `src/main.cpp` with two thin, mutually exclusive entry adapters
   selected by `#if defined(__ANDROID__)`:
-  - desktop: `main(argc, argv)` keeps the existing development-flag parsing
-    and calls the shared loop helper;
+  - desktop: `main(argc, argv)` forwards its arguments to the shared loop
+    helper;
   - Android: `extern "C" android_main(android_app*)` stores the non-owning
     NativeActivity pointer in `platform::PlatformContext` and calls the shared loop
     helper with default options.
 - The existing application loop stays in `src/main.cpp` as a private
-  `run_application(const platform::PlatformContext&, int max_frames,
-  const std::string& dump_frame_path)` helper. No separate application
+  `run_application(const platform::PlatformContext&, int argc, char** argv)`
+  helper, which parses the desktop development flags. No separate application
   module or option-parsing layer is introduced.
 - Add `platform::PlatformContext` as the explicit carrier for platform-native
   launch state. For now it only carries the non-owning `android_app*` on

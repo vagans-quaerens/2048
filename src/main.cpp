@@ -40,8 +40,17 @@ std::string find_font() {
     return from_exe.string();
 }
 
-int run_application(const platform::PlatformContext& context, int max_frames,
-                    const std::string& dump_frame_path) {
+int run_application(const platform::PlatformContext& context, int argc, char** argv) {
+    int max_frames = 0; // 0 = run until the user closes the window.
+    std::string dump_frame_path;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
+            max_frames = std::atoi(argv[++i]);
+        } else if (std::strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
+            dump_frame_path = argv[++i];
+        }
+    }
+
     std::string error;
     auto window = platform::create_window({"2048", 600, 700}, context, error);
     if (window == nullptr) {
@@ -197,21 +206,11 @@ int run_application(const platform::PlatformContext& context, int max_frames,
 extern "C" void android_main(struct android_app* state) {
     platform::PlatformContext context{};
     context.android_app = state;
-    run_application(context, 0, {});
+    run_application(context, 0, nullptr);
 }
 #else
 int main(int argc, char** argv) {
-    int max_frames = 0; // 0 = run until the user closes the window.
-    std::string dump_frame_path;
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
-            max_frames = std::atoi(argv[++i]);
-        } else if (std::strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
-            dump_frame_path = argv[++i];
-        }
-    }
-
     platform::PlatformContext context{};
-    return run_application(context, max_frames, dump_frame_path);
+    return run_application(context, argc, argv);
 }
 #endif

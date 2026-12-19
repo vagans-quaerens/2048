@@ -38,15 +38,15 @@ and the shared application loop.
 
 Common interface in `platform.hpp`:
 
-- `Startup`: platform-native launch data passed explicitly from the entry
-  point. Currently it carries a non-owning `android_app*` on Android and is
-  empty on desktop.
+- `PlatformContext`: platform-native launch data passed explicitly from the
+  entry point. Currently it carries a non-owning `android_app*` on Android and
+  is empty on desktop.
 - `Key`: cross-platform logical keys used by the game.
 - `Event`: quit, key down/up, or resize.
 - `Window`: `poll_event`, `wait_events`, `swap_buffers`, width/height queries,
   and `now_seconds`.
-- `create_window(config, startup, error)`: creates the native window, OpenGL
-  context, and input state using the explicit startup context.
+- `create_window(config, context, error)`: creates the native window, OpenGL
+  context, and input state using the explicit platform context.
 - `get_gl_proc(name)`: returns OpenGL function pointers for GLAD.
 - `executable_dir()`: directory of the running executable, used to locate
   bundled assets.
@@ -99,17 +99,17 @@ Common interface in `platform.hpp`:
 - `src/main.cpp` holds one thin adapter per platform entry ABI, selected with
   `#if defined(__ANDROID__)`:
   - desktop `main(argc, argv)` keeps the existing development-flag parsing and
-    calls the private `run_application(startup, max_frames, dump_frame_path)`
-    helper with a default `platform::Startup`;
+    calls the private `run_application(context, max_frames, dump_frame_path)`
+    helper with a default `platform::PlatformContext`;
   - Android `extern "C" android_main(android_app*)` stores the non-owning
-    NativeActivity pointer in `platform::Startup` and calls the same helper
+    NativeActivity pointer in `platform::PlatformContext` and calls the same helper
     with default options.
 - The Android branch is compiled and linked when the Android platform backend
   and packaging are added.
 
 The shared helper in `src/main.cpp`:
 
-1. Create the window and OpenGL context using `platform::Startup`, load GLAD,
+1. Create the window and OpenGL context using `platform::PlatformContext`, load GLAD,
    report the GL version and renderer.
 2. Initialize the renderer with the bundled font.
 3. Create a game with a time-based seed.

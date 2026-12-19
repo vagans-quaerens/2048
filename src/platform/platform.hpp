@@ -38,8 +38,8 @@ struct Config {
     int height = 700;
 };
 
-// Platform-native startup data passed explicitly from the entry point.
-struct Startup {
+// Platform-native launch context passed explicitly from the entry point.
+struct PlatformContext {
 #if defined(__ANDROID__)
     // Android: non-owning pointer to the NativeActivity state, valid for the
     // lifetime of android_main().
@@ -63,10 +63,10 @@ public:
 using GLProc = void (*)();
 
 // Creates a native window and an OpenGL 3.3 core context, current on this thread.
-// Startup carries platform-native launch data (for example the Android
-// NativeActivity state). Returns nullptr on failure and sets error.
-std::unique_ptr<Window> create_window(const Config& config, const Startup& startup,
-                                       std::string& error);
+// PlatformContext carries platform-native launch data (for example the
+// Android NativeActivity state). Returns nullptr on failure and sets error.
+std::unique_ptr<Window> create_window(const Config& config,
+                                       const PlatformContext& context, std::string& error);
 
 // Loader passed to gladLoadGL.
 GLProc get_gl_proc(const char* name);

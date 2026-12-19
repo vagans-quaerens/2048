@@ -305,7 +305,8 @@ std::string executable_dir() {
     return path.substr(0, slash);
 }
 
-std::unique_ptr<Window> create_window(const Config& config, const Startup&, std::string& error) {
+std::unique_ptr<Window> create_window(const Config& config, const PlatformContext&,
+                                       std::string& error) {
     auto window = std::make_unique<Win32Window>();
     if (!window->initialize(config, error)) {
         return nullptr;

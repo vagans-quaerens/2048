@@ -40,10 +40,10 @@ std::string find_font() {
     return from_exe.string();
 }
 
-int run_application(const platform::Startup& startup, int max_frames,
+int run_application(const platform::PlatformContext& context, int max_frames,
                     const std::string& dump_frame_path) {
     std::string error;
-    auto window = platform::create_window({"2048", 600, 700}, startup, error);
+    auto window = platform::create_window({"2048", 600, 700}, context, error);
     if (window == nullptr) {
         std::cerr << "Failed to create window: " << error << "\n";
         return 1;
@@ -195,9 +195,9 @@ int run_application(const platform::Startup& startup, int max_frames,
 
 #if defined(__ANDROID__)
 extern "C" void android_main(struct android_app* state) {
-    platform::Startup startup{};
-    startup.android_app = state;
-    run_application(startup, 0, {});
+    platform::PlatformContext context{};
+    context.android_app = state;
+    run_application(context, 0, {});
 }
 #else
 int main(int argc, char** argv) {
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    platform::Startup startup{};
-    return run_application(startup, max_frames, dump_frame_path);
+    platform::PlatformContext context{};
+    return run_application(context, max_frames, dump_frame_path);
 }
 #endif

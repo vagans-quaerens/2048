@@ -29,6 +29,7 @@ endif()
 
 add_executable(game2048
     src/main.cpp
+    src/app/app.cpp
     src/game/game.cpp
     src/render/renderer.cpp
     ${PLATFORM_SOURCES}

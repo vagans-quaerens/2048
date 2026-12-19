@@ -22,9 +22,10 @@ input. Keep the runtime small and understandable over feature-richness.
   must implement the same interface and stay in sync. Pass platform-native
   launch context explicitly via `platform::PlatformContext`; avoid hidden global
   platform state.
-- `src/main.cpp` contains the platform entry adapters (`main` on desktop,
-  `android_main` on Android) and the shared application loop. Keep
-  `#if defined(__ANDROID__)` limited to the entry includes/adapters.
+- `src/app/` contains the shared application loop (`app::run_application`).
+  `src/main.cpp` contains the platform entry adapters (`main` on desktop,
+  `android_main` on Android). Keep `#if defined(__ANDROID__)` limited to the
+  entry includes/adapters.
 - Do not add third-party dependencies casually. Vendored code lives in
   `third_party/` with source and license information in
   `third_party/README.md`.

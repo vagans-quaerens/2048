@@ -22,7 +22,8 @@ input. Keep the runtime small and understandable over feature-richness.
   must implement the same interface and stay in sync. Pass platform-native
   launch context explicitly via `platform::PlatformContext`; avoid hidden global
   platform state.
-- `src/app/` contains the shared application loop (`app::run_application`).
+- `src/app/` contains the shared application loop (`app::run_application`) and
+  start option parsing (`app::StartOptions`).
   `src/main.cpp` contains the platform entry adapters (`main` on desktop,
   `android_main` on Android). Keep `#if defined(__ANDROID__)` limited to the
   entry includes/adapters.
@@ -48,8 +49,8 @@ input. Keep the runtime small and understandable over feature-richness.
 
 1. Read `docs/design.md` and relevant decision records before changing
    architecture.
-2. Make focused changes and add logic tests in `tests/game_test.cpp` for game
-   rule changes.
+2. Make focused changes and add tests for new behavior: `tests/game_test.cpp`
+   for game rule changes and `tests/options_test.cpp` for start option parsing.
 3. Verify on Linux with a clean build and tests:
 
    ```sh

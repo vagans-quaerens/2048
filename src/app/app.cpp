@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/options.hpp"
 
 #include <glad/gl.h>
 
@@ -7,8 +8,6 @@
 #include "render/renderer.hpp"
 
 #include <chrono>
-#include <cstdlib>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -43,15 +42,11 @@ std::string find_font() {
 namespace app {
 
 int run_application(const platform::PlatformContext& context, int argc, char** argv) {
-    int max_frames = 0; // 0 = run until the user closes the window.
-    std::string dump_frame_path;
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
-            max_frames = std::atoi(argv[++i]);
-        } else if (std::strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
-            dump_frame_path = argv[++i];
-        }
-    }
+    const app::StartOptions options = app::StartOptions::parse(argc, argv);
+    // A dump request without an explicit frame count exits after one frame.
+    const int max_frames = options.max_frames == 0 && !options.dump_frame_path.empty()
+                               ? 1
+                               : options.max_frames;
 
     std::string error;
     auto window = platform::create_window({"2048", 600, 700}, context, error);
@@ -150,15 +145,13 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
     while (running) {
         if (dirty) {
             renderer.render(game, window->width(), window->height());
-            if (!dump_frame_path.empty() && !frame_dumped) {
+            if (!options.dump_frame_path.empty() && !frame_dumped) {
                 glFinish();
                 frame_dumped = true;
-                if (!dump_frame(dump_frame_path)) {
-                    std::cerr << "Failed to write frame dump: " << dump_frame_path << "\n";
+                if (!dump_frame(options.dump_frame_path)) {
+                    std::cerr << "Failed to write frame dump: " << options.dump_frame_path
+                              << "\n";
                     running = false;
-                }
-                if (max_frames == 0) {
-                    max_frames = 1;
                 }
             }
             window->swap_buffers();

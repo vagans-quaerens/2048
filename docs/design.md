@@ -2,20 +2,21 @@
 
 ## Overview
 
-The game is split into four layers with one-directional dependencies:
+The game is split into layers with one-directional dependencies:
 
 ```text
 main.cpp
-  -> game/       pure rules and state
-  -> platform/   window, input, OpenGL context (Wayland/EGL or Win32/WGL)
-  -> render/     OpenGL 3.3 core renderer and text rasterization
+  -> app/        shared application loop
+       -> game/       pure rules and state
+       -> platform/   window, input, OpenGL context (Wayland/EGL or Win32/WGL)
+       -> render/     OpenGL 3.3 core renderer and text rasterization
 ```
 
 `src/game/` has no dependency on the window system, OpenGL, or the renderer.
 The platform layer exposes an abstract `Window` interface plus a small set of
 logical keys and events. The renderer consumes a `Game` snapshot and draws into
-the current OpenGL context. `src/main.cpp` contains the platform entry adapters
-and the shared application loop.
+the current OpenGL context. `src/main.cpp` contains the platform entry adapters,
+and `src/app/app.cpp` contains the shared application loop.
 
 ## Game Rules (`src/game/`)
 
@@ -94,23 +95,22 @@ Common interface in `platform.hpp`:
   by value, dark text for low tiles and light text for higher tiles.
 - Overlays show `YOU WIN!` or `GAME OVER` with restart/continue hints.
 
-## Entry Points and Application Loop (`src/main.cpp`)
+## Entry Points and Application Loop (`src/main.cpp`, `src/app/`)
 
 - `src/main.cpp` holds one thin adapter per platform entry ABI, selected with
   `#if defined(__ANDROID__)`:
-  - desktop `main(argc, argv)` calls the private
-    `run_application(context, argc, argv)` helper with a default
-    `platform::PlatformContext`;
+  - desktop `main(argc, argv)` calls `app::run_application(context, argc, argv)`
+    with a default `platform::PlatformContext`;
   - Android `extern "C" android_main(android_app*)` stores the non-owning
-    NativeActivity pointer in `platform::PlatformContext` and calls the same helper
-    with `(0, nullptr)`, which uses the default options.
-- The private helper performs the desktop development-flag parsing, keeping
-  the same `argc`/`argv` interface planned for the shared `app::run_application`
-  entry introduced with the Android platform work.
+    NativeActivity pointer in `platform::PlatformContext` and calls the same
+    `app::run_application` entry with `(0, nullptr)`, which uses the default
+    options.
+- `app::run_application` is declared in `src/app/app.hpp` and defined in
+  `src/app/app.cpp`. It performs the desktop development-flag parsing.
 - The Android branch is compiled and linked when the Android platform backend
   and packaging are added.
 
-The shared helper in `src/main.cpp`:
+The application loop in `src/app/app.cpp`:
 
 1. Parse desktop development flags, create the window and OpenGL context using
    `platform::PlatformContext`, load GLAD, report the GL version and renderer.

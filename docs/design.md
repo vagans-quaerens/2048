@@ -98,19 +98,22 @@ Common interface in `platform.hpp`:
 
 - `src/main.cpp` holds one thin adapter per platform entry ABI, selected with
   `#if defined(__ANDROID__)`:
-  - desktop `main(argc, argv)` keeps the existing development-flag parsing and
-    calls the private `run_application(context, max_frames, dump_frame_path)`
-    helper with a default `platform::PlatformContext`;
+  - desktop `main(argc, argv)` calls the private
+    `run_application(context, argc, argv)` helper with a default
+    `platform::PlatformContext`;
   - Android `extern "C" android_main(android_app*)` stores the non-owning
     NativeActivity pointer in `platform::PlatformContext` and calls the same helper
-    with default options.
+    with `(0, nullptr)`, which uses the default options.
+- The private helper performs the desktop development-flag parsing, keeping
+  the same `argc`/`argv` interface planned for the shared `app::run_application`
+  entry introduced with the Android platform work.
 - The Android branch is compiled and linked when the Android platform backend
   and packaging are added.
 
 The shared helper in `src/main.cpp`:
 
-1. Create the window and OpenGL context using `platform::PlatformContext`, load GLAD,
-   report the GL version and renderer.
+1. Parse desktop development flags, create the window and OpenGL context using
+   `platform::PlatformContext`, load GLAD, report the GL version and renderer.
 2. Initialize the renderer with the bundled font.
 3. Create a game with a time-based seed.
 4. Loop: render when dirty, present with `swap_buffers`, process input events,

@@ -16,7 +16,8 @@ main.cpp
 The platform layer exposes an abstract `Window` interface plus a small set of
 logical keys and events. The renderer consumes a `Game` snapshot and draws into
 the current OpenGL context. `src/main.cpp` contains the platform entry adapters,
-and `src/app/app.cpp` contains the shared application loop.
+and `src/app/app.cpp` contains the shared application loop. `src/app/options.hpp`
+and `src/app/options.cpp` define `app::StartOptions` and its parser.
 
 ## Game Rules (`src/game/`)
 
@@ -106,14 +107,16 @@ Common interface in `platform.hpp`:
     `app::run_application` entry with `(0, nullptr)`, which uses the default
     options.
 - `app::run_application` is declared in `src/app/app.hpp` and defined in
-  `src/app/app.cpp`. It performs the desktop development-flag parsing.
+  `src/app/app.cpp`. It obtains desktop development flags by calling
+  `app::StartOptions::parse(argc, argv)` from `src/app/options.hpp`.
 - The Android branch is compiled and linked when the Android platform backend
   and packaging are added.
 
 The application loop in `src/app/app.cpp`:
 
-1. Parse desktop development flags, create the window and OpenGL context using
-   `platform::PlatformContext`, load GLAD, report the GL version and renderer.
+1. Parse desktop development flags into `app::StartOptions`, create the window
+   and OpenGL context using `platform::PlatformContext`, load GLAD, report the
+   GL version and renderer.
 2. Initialize the renderer with the bundled font.
 3. Create a game with a time-based seed.
 4. Loop: render when dirty, present with `swap_buffers`, process input events,
@@ -133,8 +136,11 @@ Development flags:
 - `tests/game_test.cpp` contains self-contained logic tests covering spawning,
   merging rules (no double merges), directional moves, scoring and best score,
   blocking moves, win/continue flow, and loss detection.
+- `tests/options_test.cpp` contains self-contained tests for
+  `app::StartOptions::parse` covering defaults, supported flags, missing values,
+  unknown arguments, and `std::atoi`-style frame counts.
 - Run with `ctest --test-dir build --output-on-failure` or directly via
-  `./build/game2048_tests`.
+  `./build/game2048_tests` and `./build/game2048_options_tests`.
 - Window creation, rendering, and input can be smoke-tested on a live Wayland
   session with `--frames` and `--dump-frame`.
 

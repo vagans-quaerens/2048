@@ -30,6 +30,7 @@ endif()
 add_executable(game2048
     src/main.cpp
     src/app/app.cpp
+    src/app/options.cpp
     src/game/game.cpp
     src/render/renderer.cpp
     ${PLATFORM_SOURCES}
@@ -67,3 +68,13 @@ if(NOT WIN32)
     target_compile_options(game2048_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 add_test(NAME game2048_tests COMMAND game2048_tests)
+
+add_executable(game2048_options_tests
+    tests/options_test.cpp
+    src/app/options.cpp
+)
+target_include_directories(game2048_options_tests PRIVATE src)
+if(NOT WIN32)
+    target_compile_options(game2048_options_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME game2048_options_tests COMMAND game2048_options_tests)

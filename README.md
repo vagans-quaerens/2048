@@ -80,10 +80,11 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 - `src/platform/` — window, input, and OpenGL context backends
   (`platform_wayland.cpp`, `platform_win32.cpp`).
 - `src/render/` — OpenGL renderer, shaders, and text rendering.
-- `src/app/` — shared application loop (`run_application`).
+- `src/app/` — shared application loop (`run_application`) and start option
+  parsing (`app::StartOptions`).
 - `src/main.cpp` — platform entry adapters (`main` on desktop, `android_main`
   on Android once the Android backend is present).
-- `tests/` — dependency-free logic tests.
+- `tests/` — dependency-free tests for game logic and start options.
 - `third_party/` — vendored GLAD, `stb_truetype`, and generated `xdg-shell`
   protocol code; see `third_party/README.md`.
 - `assets/` — bundled font and its license.

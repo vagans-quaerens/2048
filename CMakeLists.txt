@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+include(CTest)
+
 add_library(glad STATIC third_party/glad/src/gl.c)
 target_include_directories(glad PUBLIC third_party/glad/include)
 
@@ -58,23 +60,31 @@ add_custom_command(TARGET game2048 POST_BUILD
         $<TARGET_FILE_DIR:game2048>/assets
 )
 
-enable_testing()
-add_executable(game2048_tests
-    tests/game_test.cpp
-    src/game/game.cpp
-)
-target_include_directories(game2048_tests PRIVATE src)
-if(NOT WIN32)
-    target_compile_options(game2048_tests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-add_test(NAME game2048_tests COMMAND game2048_tests)
+if(BUILD_TESTING AND NOT ANDROID)
+    include(FetchContent)
 
-add_executable(game2048_options_tests
-    tests/options_test.cpp
-    src/app/options.cpp
-)
-target_include_directories(game2048_options_tests PRIVATE src)
-if(NOT WIN32)
-    target_compile_options(game2048_options_tests PRIVATE -Wall -Wextra -Wpedantic)
+    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+    set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz
+        URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(googletest)
+
+    include(GoogleTest)
+    add_executable(game2048_tests
+        tests/game_test.cpp
+        tests/options_test.cpp
+        src/game/game.cpp
+        src/app/options.cpp
+    )
+    target_include_directories(game2048_tests PRIVATE src)
+    target_link_libraries(game2048_tests PRIVATE GTest::gtest_main)
+    if(NOT WIN32)
+        target_compile_options(game2048_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    gtest_discover_tests(game2048_tests DISCOVERY_MODE PRE_TEST)
 endif()
-add_test(NAME game2048_options_tests COMMAND game2048_options_tests)

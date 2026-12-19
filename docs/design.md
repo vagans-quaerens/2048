@@ -133,14 +133,18 @@ Development flags:
 
 ## Testing
 
-- `tests/game_test.cpp` contains self-contained logic tests covering spawning,
-  merging rules (no double merges), directional moves, scoring and best score,
-  blocking moves, win/continue flow, and loss detection.
-- `tests/options_test.cpp` contains self-contained tests for
-  `app::StartOptions::parse` covering defaults, supported flags, missing values,
-  unknown arguments, and `std::atoi`-style frame counts.
+- Unit tests use GoogleTest, fetched by CMake `FetchContent` at a pinned
+  release and built only when `BUILD_TESTING` is enabled on desktop. All test
+  sources are linked into the single `game2048_tests` executable and registered
+  with `gtest_discover_tests`, so every `TEST()` is a separate CTest case.
+- `tests/game_test.cpp` (`GameTest`) covers spawning, merging rules (no double
+  merges), directional moves, scoring and best score, blocking moves,
+  win/continue flow, and loss detection.
+- `tests/options_test.cpp` (`StartOptionsTest`) covers defaults, supported
+  flags, missing values, unknown arguments, and `std::atoi`-style frame counts
+  for `app::StartOptions::parse`.
 - Run with `ctest --test-dir build --output-on-failure` or directly via
-  `./build/game2048_tests` and `./build/game2048_options_tests`.
+  `./build/game2048_tests`; pass `--gtest_filter=...` to select cases.
 - Window creation, rendering, and input can be smoke-tested on a live Wayland
   session with `--frames` and `--dump-frame`.
 

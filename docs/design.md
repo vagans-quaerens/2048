@@ -7,9 +7,9 @@ The game is split into layers with one-directional dependencies:
 ```text
 main.cpp
   -> app/        shared application loop
-       -> game/       pure rules and state
-       -> platform/   window, input, OpenGL context (Wayland/EGL or Win32/WGL)
-       -> render/     OpenGL 3.3 core renderer and text rasterization
+  -> game/       pure rules and state
+  -> platform/   window, input, OpenGL context (Wayland/EGL or Win32/WGL)
+  -> render/     OpenGL 3.3 core renderer and text rasterization
 ```
 
 `src/game/` has no dependency on the window system, OpenGL, or the renderer.

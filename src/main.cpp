@@ -4,6 +4,10 @@
 #include "platform/platform.hpp"
 #include "render/renderer.hpp"
 
+#if defined(__ANDROID__)
+#include <android_native_app_glue.h>
+#endif
+
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -36,21 +40,10 @@ std::string find_font() {
     return from_exe.string();
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-    int max_frames = 0; // 0 = run until the user closes the window.
-    std::string dump_frame_path;
-    for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
-            max_frames = std::atoi(argv[++i]);
-        } else if (std::strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
-            dump_frame_path = argv[++i];
-        }
-    }
-
+int run_application(const platform::Startup& startup, int max_frames,
+                    const std::string& dump_frame_path) {
     std::string error;
-    auto window = platform::create_window({"2048", 600, 700}, error);
+    auto window = platform::create_window({"2048", 600, 700}, startup, error);
     if (window == nullptr) {
         std::cerr << "Failed to create window: " << error << "\n";
         return 1;
@@ -197,3 +190,28 @@ int main(int argc, char** argv) {
     renderer.shutdown();
     return 0;
 }
+
+} // namespace
+
+#if defined(__ANDROID__)
+extern "C" void android_main(struct android_app* state) {
+    platform::Startup startup{};
+    startup.android_app = state;
+    run_application(startup, 0, {});
+}
+#else
+int main(int argc, char** argv) {
+    int max_frames = 0; // 0 = run until the user closes the window.
+    std::string dump_frame_path;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
+            max_frames = std::atoi(argv[++i]);
+        } else if (std::strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
+            dump_frame_path = argv[++i];
+        }
+    }
+
+    platform::Startup startup{};
+    return run_application(startup, max_frames, dump_frame_path);
+}
+#endif

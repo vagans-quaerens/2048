@@ -3,6 +3,10 @@
 #include <memory>
 #include <string>
 
+#if defined(__ANDROID__)
+struct android_app;
+#endif
+
 namespace platform {
 
 enum class Key {
@@ -34,6 +38,15 @@ struct Config {
     int height = 700;
 };
 
+// Platform-native startup data passed explicitly from the entry point.
+struct Startup {
+#if defined(__ANDROID__)
+    // Android: non-owning pointer to the NativeActivity state, valid for the
+    // lifetime of android_main().
+    struct android_app* android_app = nullptr;
+#endif
+};
+
 class Window {
 public:
     virtual ~Window() = default;
@@ -50,8 +63,10 @@ public:
 using GLProc = void (*)();
 
 // Creates a native window and an OpenGL 3.3 core context, current on this thread.
-// Returns nullptr on failure and sets error.
-std::unique_ptr<Window> create_window(const Config& config, std::string& error);
+// Startup carries platform-native launch data (for example the Android
+// NativeActivity state). Returns nullptr on failure and sets error.
+std::unique_ptr<Window> create_window(const Config& config, const Startup& startup,
+                                       std::string& error);
 
 // Loader passed to gladLoadGL.
 GLProc get_gl_proc(const char* name);

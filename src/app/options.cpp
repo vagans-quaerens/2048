@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace app {
+namespace vq::app {
 
 StartOptions StartOptions::parse(int argc, char** argv) {
     StartOptions options;
@@ -17,4 +17,4 @@ StartOptions StartOptions::parse(int argc, char** argv) {
     return options;
 }
 
-} // namespace app
+} // namespace vq::app

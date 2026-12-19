@@ -201,6 +201,8 @@ enum class Align { Left, Center, Right };
 
 } // namespace
 
+namespace vq::render {
+
 struct Renderer::Impl {
     GLuint shape_program = 0;
     GLuint shape_vao = 0;
@@ -464,7 +466,7 @@ struct Renderer::Impl {
         draw_text(anchor_x, center_y, text, size, color, align, viewport_w, viewport_h);
     }
 
-    void render(const game2048::Game& game, int pixel_width, int pixel_height) {
+    void render(const vq::game::Game& game, int pixel_width, int pixel_height) {
         if (!ready || pixel_width <= 0 || pixel_height <= 0) {
             return;
         }
@@ -553,10 +555,10 @@ struct Renderer::Impl {
         }
 
         // Win / loss overlay
-        if (game.status() != game2048::Status::Playing) {
+        if (game.status() != vq::game::Status::Playing) {
             draw_rect(board_x, board_y, board_size, board_size, board_size * 0.022f, kOverlay,
                       w, h);
-            const bool won = game.status() == game2048::Status::Won;
+            const bool won = game.status() == vq::game::Status::Won;
             const float center_x = board_x + board_size * 0.5f;
             const float center_y = board_y + board_size * 0.5f;
             draw_fit_text(center_x, center_y - cell * 0.2f, won ? "YOU WIN!" : "GAME OVER",
@@ -584,7 +586,7 @@ bool Renderer::init(const std::string& font_path, std::string& error) {
     return true;
 }
 
-void Renderer::render(const game2048::Game& game, int width, int height) {
+void Renderer::render(const vq::game::Game& game, int width, int height) {
     impl_->render(game, width, height);
 }
 
@@ -593,3 +595,5 @@ void Renderer::shutdown() {
         impl_->destroy();
     }
 }
+
+} // namespace vq::render

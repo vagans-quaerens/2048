@@ -7,7 +7,7 @@
 struct android_app;
 #endif
 
-namespace platform {
+namespace vq::platform {
 
 enum class Key {
     Left,
@@ -74,4 +74,4 @@ GLProc get_gl_proc(const char* name);
 // Directory containing the running executable, without a trailing separator.
 std::string executable_dir();
 
-} // namespace platform
+} // namespace vq::platform

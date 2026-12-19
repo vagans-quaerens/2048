@@ -20,7 +20,7 @@ input. Keep the runtime small and understandable over feature-richness.
   rendering code so they can be unit tested without a window.
 - Keep platform-specific code behind `src/platform/platform.hpp`; both backends
   must implement the same interface and stay in sync. Pass platform-native
-  startup state explicitly via `platform::Startup`; avoid hidden global
+  launch context explicitly via `platform::PlatformContext`; avoid hidden global
   platform state.
 - `src/main.cpp` contains the platform entry adapters (`main` on desktop,
   `android_main` on Android) and the shared application loop. Keep

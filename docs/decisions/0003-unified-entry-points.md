@@ -1,4 +1,4 @@
-# 0003 - Unified entry point file and explicit startup context
+# 0003 - Unified entry point file and explicit platform context
 
 ## Context
 
@@ -22,15 +22,15 @@ two entry adapters.
   - desktop: `main(argc, argv)` keeps the existing development-flag parsing
     and calls the shared loop helper;
   - Android: `extern "C" android_main(android_app*)` stores the non-owning
-    NativeActivity pointer in `platform::Startup` and calls the shared loop
+    NativeActivity pointer in `platform::PlatformContext` and calls the shared loop
     helper with default options.
 - The existing application loop stays in `src/main.cpp` as a private
-  `run_application(const platform::Startup&, int max_frames,
+  `run_application(const platform::PlatformContext&, int max_frames,
   const std::string& dump_frame_path)` helper. No separate application
   module or option-parsing layer is introduced.
-- Add `platform::Startup` as the explicit carrier for platform-native startup
-  state. For now it only carries the non-owning `android_app*` on Android, and
-  it is passed to `platform::create_window(config, startup, error)`.
+- Add `platform::PlatformContext` as the explicit carrier for platform-native
+  launch state. For now it only carries the non-owning `android_app*` on
+  Android, and it is passed to `platform::create_window(config, context, error)`.
 - Conditional compilation in application code stays limited to the entry
   includes and entry adapters in `src/main.cpp`; platform-specific code stays
   in `src/platform/`.
@@ -40,8 +40,9 @@ two entry adapters.
 - The diff is small and desktop behavior is unchanged, including existing
   command-line parsing behavior and tests.
 - Window creation no longer needs a hidden global setter for Android state;
-  follow-up Android work can consume `platform::Startup` explicitly.
+  follow-up Android work can consume `platform::PlatformContext` explicitly.
 - The Android branch of `src/main.cpp` is compiled and exercised only once the
   Android platform backend and packaging are added in a follow-up change.
-- If future platforms need more startup data, `platform::Startup` can be
-  extended or an application module can be extracted when the need is proven.
+- If future platforms need more platform context data,
+  `platform::PlatformContext` can be extended or an application module can be
+  extracted when the need is proven.

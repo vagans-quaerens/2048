@@ -18,7 +18,7 @@
 
 #include "xdg-shell-client-protocol.h"
 
-namespace platform {
+namespace vq::platform {
 
 namespace {
 
@@ -591,4 +591,4 @@ std::unique_ptr<Window> create_window(const Config& config, const PlatformContex
     return window;
 }
 
-} // namespace platform
+} // namespace vq::platform

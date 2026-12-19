@@ -18,7 +18,7 @@
 #define WGL_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
 #endif
 
-namespace platform {
+namespace vq::platform {
 
 namespace {
 
@@ -314,4 +314,4 @@ std::unique_ptr<Window> create_window(const Config& config, const PlatformContex
     return window;
 }
 
-} // namespace platform
+} // namespace vq::platform

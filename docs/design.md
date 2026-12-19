@@ -17,7 +17,16 @@ The platform layer exposes an abstract `Window` interface plus a small set of
 logical keys and events. The renderer consumes a `Game` snapshot and draws into
 the current OpenGL context. `src/main.cpp` contains the platform entry adapters,
 and `src/app/app.cpp` contains the shared application loop. `src/app/options.hpp`
-and `src/app/options.cpp` define `app::StartOptions` and its parser.
+and `src/app/options.cpp` define `vq::app::StartOptions` and its parser.
+
+## Namespace Conventions
+
+Namespaces mirror the source directories under the root namespace `vq`:
+`vq::game`, `vq::platform`, `vq::app`, and `vq::render`. Types and functions
+live in the namespace of their directory (for example `vq::game::Game` and
+`vq::render::Renderer`). Entry points (`main`, `android_main`) stay in the
+global namespace. See `docs/decisions/0006-namespace-conventions.md` for the
+full rules on anonymous namespaces and using-declarations.
 
 ## Game Rules (`src/game/`)
 
@@ -83,7 +92,8 @@ Common interface in `platform.hpp`:
 
 ## Renderer (`src/render/`)
 
-- OpenGL 3.3 core, shader-based, no immediate mode.
+- `vq::render::Renderer` owns the OpenGL 3.3 core renderer; shader-based, no
+  immediate mode.
 - Rounded rectangles are drawn as a unit quad with a signed-distance-field
   fragment shader for anti-aliased corners.
 - Text is rasterized once at startup with `stb_truetype` into a single-channel
@@ -100,22 +110,22 @@ Common interface in `platform.hpp`:
 
 - `src/main.cpp` holds one thin adapter per platform entry ABI, selected with
   `#if defined(__ANDROID__)`:
-  - desktop `main(argc, argv)` calls `app::run_application(context, argc, argv)`
-    with a default `platform::PlatformContext`;
+  - desktop `main(argc, argv)` calls `vq::app::run_application(context, argc, argv)`
+    with a default `vq::platform::PlatformContext`;
   - Android `extern "C" android_main(android_app*)` stores the non-owning
-    NativeActivity pointer in `platform::PlatformContext` and calls the same
-    `app::run_application` entry with `(0, nullptr)`, which uses the default
+    NativeActivity pointer in `vq::platform::PlatformContext` and calls the same
+    `vq::app::run_application` entry with `(0, nullptr)`, which uses the default
     options.
-- `app::run_application` is declared in `src/app/app.hpp` and defined in
+- `vq::app::run_application` is declared in `src/app/app.hpp` and defined in
   `src/app/app.cpp`. It obtains desktop development flags by calling
-  `app::StartOptions::parse(argc, argv)` from `src/app/options.hpp`.
+  `vq::app::StartOptions::parse(argc, argv)` from `src/app/options.hpp`.
 - The Android branch is compiled and linked when the Android platform backend
   and packaging are added.
 
 The application loop in `src/app/app.cpp`:
 
-1. Parse desktop development flags into `app::StartOptions`, create the window
-   and OpenGL context using `platform::PlatformContext`, load GLAD, report the
+1. Parse desktop development flags into `vq::app::StartOptions`, create the window
+   and OpenGL context using `vq::platform::PlatformContext`, load GLAD, report the
    GL version and renderer.
 2. Initialize the renderer with the bundled font.
 3. Create a game with a time-based seed.
@@ -142,7 +152,7 @@ Development flags:
   win/continue flow, and loss detection.
 - `tests/options_test.cpp` (`StartOptionsTest`) covers defaults, supported
   flags, missing values, unknown arguments, and `std::atoi`-style frame counts
-  for `app::StartOptions::parse`.
+  for `vq::app::StartOptions::parse`.
 - Run with `ctest --test-dir build --output-on-failure` or directly via
   `./build/game2048_tests`; pass `--gtest_filter=...` to select cases.
 - Window creation, rendering, and input can be smoke-tested on a live Wayland

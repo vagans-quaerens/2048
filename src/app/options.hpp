@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace app {
+namespace vq::app {
 
 struct StartOptions {
     int max_frames = 0; // 0 = run until the user closes the window.
@@ -11,4 +11,4 @@ struct StartOptions {
     static StartOptions parse(int argc, char** argv);
 };
 
-} // namespace app
+} // namespace vq::app

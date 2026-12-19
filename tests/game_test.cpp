@@ -2,9 +2,14 @@
 
 #include <gtest/gtest.h>
 
-using namespace game2048;
-
 namespace {
+
+using vq::game::can_move;
+using vq::game::Direction;
+using vq::game::Game;
+using vq::game::Grid;
+using vq::game::MoveResult;
+using vq::game::Status;
 
 Grid grid_from_rows(const std::array<std::array<int, 4>, 4>& rows) {
     return rows;

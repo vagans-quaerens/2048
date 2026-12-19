@@ -7,13 +7,13 @@
 
 #if defined(__ANDROID__)
 extern "C" void android_main(struct android_app* state) {
-    platform::PlatformContext context{};
+    vq::platform::PlatformContext context{};
     context.android_app = state;
-    app::run_application(context, 0, nullptr);
+    vq::app::run_application(context, 0, nullptr);
 }
 #else
 int main(int argc, char** argv) {
-    platform::PlatformContext context{};
-    return app::run_application(context, argc, argv);
+    vq::platform::PlatformContext context{};
+    return vq::app::run_application(context, argc, argv);
 }
 #endif

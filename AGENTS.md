@@ -20,13 +20,17 @@ input. Keep the runtime small and understandable over feature-richness.
   rendering code so they can be unit tested without a window.
 - Keep platform-specific code behind `src/platform/platform.hpp`; both backends
   must implement the same interface and stay in sync. Pass platform-native
-  launch context explicitly via `platform::PlatformContext`; avoid hidden global
+  launch context explicitly via `vq::platform::PlatformContext`; avoid hidden global
   platform state.
-- `src/app/` contains the shared application loop (`app::run_application`) and
-  start option parsing (`app::StartOptions`).
+- `src/app/` contains the shared application loop (`vq::app::run_application`) and
+  start option parsing (`vq::app::StartOptions`).
   `src/main.cpp` contains the platform entry adapters (`main` on desktop,
   `android_main` on Android). Keep `#if defined(__ANDROID__)` limited to the
   entry includes/adapters.
+- Follow the namespace mapping from ADR 0006: `src/game/` -> `vq::game`,
+  `src/platform/` -> `vq::platform`, `src/app/` -> `vq::app`, and
+  `src/render/` -> `vq::render`. Keep entry points (`main`, `android_main`) in
+  the global namespace.
 - Do not add third-party dependencies casually. Vendored code lives in
   `third_party/` with source and license information in
   `third_party/README.md`.
@@ -44,6 +48,10 @@ input. Keep the runtime small and understandable over feature-richness.
 - Keep shaders and rendering details inside `src/render/`; expose a small
   renderer interface.
 - Keep generated or vendored files unmodified.
+- Use `namespace vq::<module> { ... }` in headers and sources. Put file-local
+  helpers in an anonymous namespace in the `.cpp`; do not write
+  `using namespace` in headers or at global scope (tests use explicit
+  using-declarations inside their anonymous namespace).
 - Unit tests use GoogleTest (fetched by CMake, test-only). Keep new test files
   listed explicitly in `CMakeLists.txt`; add `TEST()` cases inside the existing
   module test files when no new file is needed.

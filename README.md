@@ -79,12 +79,12 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 
 ## Repository Layout
 
-- `src/game/` — pure, platform-independent game rules.
+- `src/game/` — pure, platform-independent game rules (`vq::game`).
 - `src/platform/` — window, input, and OpenGL context backends
-  (`platform_wayland.cpp`, `platform_win32.cpp`).
-- `src/render/` — OpenGL renderer, shaders, and text rendering.
-- `src/app/` — shared application loop (`run_application`) and start option
-  parsing (`app::StartOptions`).
+  (`platform_wayland.cpp`, `platform_win32.cpp`; namespace `vq::platform`).
+- `src/render/` — OpenGL renderer, shaders, and text rendering (`vq::render`).
+- `src/app/` — shared application loop (`vq::app::run_application`) and start
+  option parsing (`vq::app::StartOptions`); namespace `vq::app`.
 - `src/main.cpp` — platform entry adapters (`main` on desktop, `android_main`
   on Android once the Android backend is present).
 - `tests/` — GoogleTest unit tests for game logic and start options.
@@ -99,7 +99,8 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 - `docs/design.md` — architecture and runtime overview.
 - `docs/decisions/` — architecture and workflow decision records
   (`0001-tech-stack.md`, `0002-ci-and-artifacts.md`,
-  `0003-unified-entry-points.md`, `0005-testing-with-googletest.md`).
+  `0003-unified-entry-points.md`, `0005-testing-with-googletest.md`,
+  `0006-namespace-conventions.md`).
 
 ## License
 

@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace game2048 {
+namespace vq::game {
 
 namespace {
 
@@ -223,4 +223,4 @@ MoveResult Game::move(Direction direction) {
     return result;
 }
 
-} // namespace game2048
+} // namespace vq::game

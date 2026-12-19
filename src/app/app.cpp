@@ -18,7 +18,7 @@ namespace {
 
 std::string find_font() {
     const std::filesystem::path from_exe =
-        std::filesystem::path(platform::executable_dir()) / "assets" /
+        std::filesystem::path(vq::platform::executable_dir()) / "assets" /
         "LiberationSans-Bold.ttf";
     if (std::filesystem::exists(from_exe)) {
         return from_exe.string();
@@ -39,22 +39,22 @@ std::string find_font() {
 
 } // namespace
 
-namespace app {
+namespace vq::app {
 
-int run_application(const platform::PlatformContext& context, int argc, char** argv) {
-    const app::StartOptions options = app::StartOptions::parse(argc, argv);
+int run_application(const vq::platform::PlatformContext& context, int argc, char** argv) {
+    const vq::app::StartOptions options = vq::app::StartOptions::parse(argc, argv);
     // A dump request without an explicit frame count exits after one frame.
     const int max_frames = options.max_frames == 0 && !options.dump_frame_path.empty()
                                ? 1
                                : options.max_frames;
 
     std::string error;
-    auto window = platform::create_window({"2048", 600, 700}, context, error);
+    auto window = vq::platform::create_window({"2048", 600, 700}, context, error);
     if (window == nullptr) {
         std::cerr << "Failed to create window: " << error << "\n";
         return 1;
     }
-    const int gl_version = gladLoadGL(platform::get_gl_proc);
+    const int gl_version = gladLoadGL(vq::platform::get_gl_proc);
     if (gl_version == 0) {
         std::cerr << "Failed to load OpenGL functions (need OpenGL 3.3 core).\n";
         return 1;
@@ -64,7 +64,7 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
               << reinterpret_cast<const char*>(glGetString(GL_RENDERER)) << "\n";
 
     const std::string font_path = find_font();
-    Renderer renderer;
+    vq::render::Renderer renderer;
     if (!renderer.init(font_path, error)) {
         std::cerr << "Failed to initialize renderer: " << error << "\n";
         return 1;
@@ -72,7 +72,7 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
 
     const auto seed = static_cast<std::uint64_t>(
         std::chrono::high_resolution_clock::now().time_since_epoch().count());
-    game2048::Game game(seed);
+    vq::game::Game game(seed);
     bool running = true;
     bool dirty = true;
     int frames_rendered = 0;
@@ -99,39 +99,39 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
         return out.good();
     };
 
-    const auto apply_key = [&](platform::Key key) {
-        using game2048::Direction;
+    const auto apply_key = [&](vq::platform::Key key) {
+        using vq::game::Direction;
         bool changed = false;
         switch (key) {
-        case platform::Key::Left:
-        case platform::Key::A:
+        case vq::platform::Key::Left:
+        case vq::platform::Key::A:
             game.move(Direction::Left);
             changed = true;
             break;
-        case platform::Key::Right:
-        case platform::Key::D:
+        case vq::platform::Key::Right:
+        case vq::platform::Key::D:
             game.move(Direction::Right);
             changed = true;
             break;
-        case platform::Key::Up:
-        case platform::Key::W:
+        case vq::platform::Key::Up:
+        case vq::platform::Key::W:
             game.move(Direction::Up);
             changed = true;
             break;
-        case platform::Key::Down:
-        case platform::Key::S:
+        case vq::platform::Key::Down:
+        case vq::platform::Key::S:
             game.move(Direction::Down);
             changed = true;
             break;
-        case platform::Key::R:
+        case vq::platform::Key::R:
             game.reset();
             changed = true;
             break;
-        case platform::Key::Enter:
+        case vq::platform::Key::Enter:
             game.continue_after_win();
             changed = true;
             break;
-        case platform::Key::Escape:
+        case vq::platform::Key::Escape:
             running = false;
             break;
         default:
@@ -161,20 +161,20 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
                 break;
             }
         }
-        platform::Event event;
+        vq::platform::Event event;
         bool had_event = false;
         while (running && window->poll_event(event)) {
             had_event = true;
             switch (event.type) {
-            case platform::Event::Type::Quit:
+            case vq::platform::Event::Type::Quit:
                 running = false;
                 break;
-            case platform::Event::Type::KeyDown:
+            case vq::platform::Event::Type::KeyDown:
                 apply_key(event.key);
                 break;
-            case platform::Event::Type::KeyUp:
+            case vq::platform::Event::Type::KeyUp:
                 break;
-            case platform::Event::Type::Resize:
+            case vq::platform::Event::Type::Resize:
                 dirty = true;
                 break;
             }
@@ -195,4 +195,4 @@ int run_application(const platform::PlatformContext& context, int argc, char** a
     return 0;
 }
 
-} // namespace app
+} // namespace vq::app

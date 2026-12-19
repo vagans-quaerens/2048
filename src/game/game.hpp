@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace game2048 {
+namespace vq::game {
 
 using Grid = std::array<std::array<int, 4>, 4>;
 
@@ -48,4 +48,4 @@ private:
     void update_status_after_move();
 };
 
-} // namespace game2048
+} // namespace vq::game

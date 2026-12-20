@@ -9,7 +9,7 @@ instead of using SDL or another windowing library.
 
 ## Stack
 
-- C++20 and CMake (>= 3.20)
+- C++23 and CMake (>= 3.20)
 - Linux: native Wayland (`xdg-shell`) + EGL + xkbcommon
 - Windows: Win32 + WGL
 - OpenGL 3.3 core, loaded with a bundled GLAD-generated loader

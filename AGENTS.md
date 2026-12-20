@@ -12,7 +12,7 @@ input. Keep the runtime small and understandable over feature-richness.
 
 ## Constraints
 
-- Use C++20 and CMake (>= 3.20).
+- Use C++23 and CMake (>= 3.20).
 - Do **not** add SDL, GLFW, SFML, or another windowing/input abstraction. The
   platform layer must talk directly to Wayland/EGL/xkbcommon on Linux and to
   Win32/WGL on Windows.
@@ -42,7 +42,7 @@ input. Keep the runtime small and understandable over feature-richness.
 
 ## Code Conventions
 
-- C++20, standard library preferred; avoid exceptions and RTTI in runtime code.
+- C++23, standard library preferred; avoid exceptions and RTTI in runtime code.
 - `snake_case` for functions and methods, trailing underscore for private data
   members (for example `rng_`), `PascalCase` for types.
 - Keep shaders and rendering details inside `src/render/`; expose a small

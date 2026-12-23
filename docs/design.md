@@ -28,6 +28,16 @@ live in the namespace of their directory (for example `vq::game::Game` and
 global namespace. See `docs/decisions/0006-namespace-conventions.md` for the
 full rules on anonymous namespaces and using-declarations.
 
+## Error Handling
+
+Fallible APIs return `std::expected<T, std::string>` (or
+`std::expected<void, std::string>` when there is no success value) and are
+marked `[[nodiscard]]`. Failure carries the error message directly via
+`std::unexpected(...)`; the top-level application prints the message and exits.
+Pure control-flow helpers that cannot fail with a message (`poll_event`,
+`dump_frame`, etc.) stay `bool`. Exceptions and RTTI are avoided in runtime code
+without changing compiler flags. See `docs/decisions/0008-expected-error-handling.md`.
+
 ## Game Rules (`src/game/`)
 
 - Board: 4x4 grid of integers (`0` means empty).
@@ -56,8 +66,9 @@ Common interface in `platform.hpp`:
 - `Event`: quit, key down/up, or resize.
 - `Window`: `poll_event`, `wait_events`, `swap_buffers`, width/height queries,
   and `now_seconds`.
-- `create_window(config, context, error)`: creates the native window, OpenGL
-  context, and input state using the explicit platform context.
+- `create_window(config, context)`: creates the native window, OpenGL context,
+  and input state using the explicit platform context. Returns
+  `std::expected<std::unique_ptr<Window>, std::string>`.
 - `get_gl_proc(name)`: returns OpenGL function pointers for GLAD.
 - `executable_dir()`: directory of the running executable, used to locate
   bundled assets.

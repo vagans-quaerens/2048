@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -48,12 +49,12 @@ int run_application(const vq::platform::PlatformContext& context, int argc, char
                                ? 1
                                : options.max_frames;
 
-    std::string error;
-    auto window = vq::platform::create_window({"2048", 600, 700}, context, error);
-    if (window == nullptr) {
-        std::cerr << "Failed to create window: " << error << "\n";
+    auto window_result = vq::platform::create_window({"2048", 600, 700}, context);
+    if (!window_result) {
+        std::cerr << "Failed to create window: " << window_result.error() << "\n";
         return 1;
     }
+    std::unique_ptr<vq::platform::Window> window = std::move(*window_result);
     const int gl_version = gladLoadGL(vq::platform::get_gl_proc);
     if (gl_version == 0) {
         std::cerr << "Failed to load OpenGL functions (need OpenGL 3.3 core).\n";
@@ -65,8 +66,8 @@ int run_application(const vq::platform::PlatformContext& context, int argc, char
 
     const std::string font_path = find_font();
     vq::render::Renderer renderer;
-    if (!renderer.init(font_path, error)) {
-        std::cerr << "Failed to initialize renderer: " << error << "\n";
+    if (auto initialized = renderer.init(font_path); !initialized) {
+        std::cerr << "Failed to initialize renderer: " << initialized.error() << "\n";
         return 1;
     }
 

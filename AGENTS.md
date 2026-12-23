@@ -43,6 +43,10 @@ input. Keep the runtime small and understandable over feature-richness.
 ## Code Conventions
 
 - C++23, standard library preferred; avoid exceptions and RTTI in runtime code.
+- Fallible APIs return `std::expected<T, std::string>` (or
+  `std::expected<void, std::string>`) and are marked `[[nodiscard]]`. Return an
+  error message with `std::unexpected(...)`; keep pure control-flow helpers as
+  `bool`. Error messages are printed by the top-level application.
 - `snake_case` for functions and methods, trailing underscore for private data
   members (for example `rng_`), `PascalCase` for types.
 - Keep shaders and rendering details inside `src/render/`; expose a small

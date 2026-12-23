@@ -1,5 +1,6 @@
 #pragma once
 
+#include <expected>
 #include <memory>
 #include <string>
 
@@ -64,9 +65,9 @@ using GLProc = void (*)();
 
 // Creates a native window and an OpenGL 3.3 core context, current on this thread.
 // PlatformContext carries platform-native launch data (for example the
-// Android NativeActivity state). Returns nullptr on failure and sets error.
-std::unique_ptr<Window> create_window(const Config& config,
-                                       const PlatformContext& context, std::string& error);
+// Android NativeActivity state). Returns the error message on failure.
+[[nodiscard]] std::expected<std::unique_ptr<Window>, std::string> create_window(
+    const Config& config, const PlatformContext& context);
 
 // Loader passed to gladLoadGL.
 GLProc get_gl_proc(const char* name);

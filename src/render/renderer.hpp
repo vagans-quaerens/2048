@@ -1,5 +1,6 @@
 #pragma once
 
+#include <expected>
 #include <memory>
 #include <string>
 
@@ -16,7 +17,7 @@ public:
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    bool init(const std::string& font_path, std::string& error);
+    [[nodiscard]] std::expected<void, std::string> init(const std::string& font_path);
     void render(const vq::game::Game& game, int width, int height);
     void shutdown();
 

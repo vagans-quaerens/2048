@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <expected>
 #include <cstdint>
 #include <fstream>
 #include <iterator>
@@ -137,7 +138,8 @@ void main() {
 }
 )GLSL";
 
-GLuint compile_shader(GLenum type, const char* source, std::string& error) {
+[[nodiscard]] std::expected<GLuint, std::string> compile_shader(GLenum type,
+                                                            const char* source) {
     const GLuint shader = glCreateShader(type);
     glShaderSource(shader, 1, &source, nullptr);
     glCompileShader(shader);
@@ -148,29 +150,30 @@ GLuint compile_shader(GLenum type, const char* source, std::string& error) {
         GLsizei len = 0;
         glGetShaderInfoLog(shader, sizeof(log) - 1, &len, log);
         log[len > 0 ? len : 0] = '\0';
-        error = std::string("shader compile failed: ") + log;
+        const std::string message = std::string("shader compile failed: ") + log;
         glDeleteShader(shader);
-        return 0;
+        return std::unexpected(message);
     }
     return shader;
 }
 
-GLuint link_program(const char* vertex_src, const char* fragment_src, std::string& error) {
-    const GLuint vs = compile_shader(GL_VERTEX_SHADER, vertex_src, error);
-    if (vs == 0) {
-        return 0;
+[[nodiscard]] std::expected<GLuint, std::string> link_program(const char* vertex_src,
+                                                            const char* fragment_src) {
+    const auto vs = compile_shader(GL_VERTEX_SHADER, vertex_src);
+    if (!vs) {
+        return std::unexpected(vs.error());
     }
-    const GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fragment_src, error);
-    if (fs == 0) {
-        glDeleteShader(vs);
-        return 0;
+    const auto fs = compile_shader(GL_FRAGMENT_SHADER, fragment_src);
+    if (!fs) {
+        glDeleteShader(*vs);
+        return std::unexpected(fs.error());
     }
     const GLuint program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
+    glAttachShader(program, *vs);
+    glAttachShader(program, *fs);
     glLinkProgram(program);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
+    glDeleteShader(*vs);
+    glDeleteShader(*fs);
     GLint ok = GL_FALSE;
     glGetProgramiv(program, GL_LINK_STATUS, &ok);
     if (ok == GL_FALSE) {
@@ -178,9 +181,9 @@ GLuint link_program(const char* vertex_src, const char* fragment_src, std::strin
         GLsizei len = 0;
         glGetProgramInfoLog(program, sizeof(log) - 1, &len, log);
         log[len > 0 ? len : 0] = '\0';
-        error = std::string("program link failed: ") + log;
+        const std::string message = std::string("program link failed: ") + log;
         glDeleteProgram(program);
-        return 0;
+        return std::unexpected(message);
     }
     return program;
 }
@@ -256,21 +259,23 @@ struct Renderer::Impl {
         ready = false;
     }
 
-    bool initialize(const std::string& font_path, std::string& error) {
-        shape_program = link_program(kShapeVertexSrc, kShapeFragmentSrc, error);
-        if (shape_program == 0) {
-            return false;
+    [[nodiscard]] std::expected<void, std::string> initialize(const std::string& font_path) {
+        const auto shape_result = link_program(kShapeVertexSrc, kShapeFragmentSrc);
+        if (!shape_result) {
+            return std::unexpected(shape_result.error());
         }
+        shape_program = *shape_result;
         shape_rect_loc = glGetUniformLocation(shape_program, "u_rect");
         shape_size_loc = glGetUniformLocation(shape_program, "u_rect_size");
         shape_radius_loc = glGetUniformLocation(shape_program, "u_radius");
         shape_color_loc = glGetUniformLocation(shape_program, "u_color");
         shape_vp_loc = glGetUniformLocation(shape_program, "u_viewport");
 
-        text_program = link_program(kTextVertexSrc, kTextFragmentSrc, error);
-        if (text_program == 0) {
-            return false;
+        const auto text_result = link_program(kTextVertexSrc, kTextFragmentSrc);
+        if (!text_result) {
+            return std::unexpected(text_result.error());
         }
+        text_program = *text_result;
         text_atlas_loc = glGetUniformLocation(text_program, "u_atlas");
         text_color_loc = glGetUniformLocation(text_program, "u_color");
         text_vp_loc = glGetUniformLocation(text_program, "u_viewport");
@@ -304,22 +309,20 @@ struct Renderer::Impl {
         // Load font and bake ASCII atlas.
         std::ifstream file(font_path, std::ios::binary);
         if (!file) {
-            error = "could not open font file: " + font_path;
-            return false;
+            return std::unexpected("could not open font file: " + font_path);
         }
         std::vector<unsigned char> font_bytes((std::istreambuf_iterator<char>(file)),
                                               std::istreambuf_iterator<char>());
         if (font_bytes.empty()) {
-            error = "font file is empty: " + font_path;
-            return false;
+            return std::unexpected("font file is empty: " + font_path);
         }
         std::vector<unsigned char> bitmap(static_cast<size_t>(kAtlasWidth) * kAtlasHeight, 0);
         const int baked_rows = stbtt_BakeFontBitmap(
             font_bytes.data(), 0, kBakedPixelHeight, bitmap.data(), kAtlasWidth, kAtlasHeight,
             kFirstChar, kNumChars, baked.data());
         if (baked_rows <= 0) {
-            error = "stbtt_BakeFontBitmap failed (font may be invalid or atlas too small)";
-            return false;
+            return std::unexpected(
+                "stbtt_BakeFontBitmap failed (font may be invalid or atlas too small)");
         }
 
         glGenTextures(1, &atlas_texture);
@@ -338,7 +341,7 @@ struct Renderer::Impl {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         ready = true;
-        return true;
+        return {};
     }
 
     TextLayout layout_text(const std::string& text, float pixel_size) const {
@@ -575,15 +578,15 @@ Renderer::Renderer() : impl_(std::make_unique<Impl>()) {}
 
 Renderer::~Renderer() { shutdown(); }
 
-bool Renderer::init(const std::string& font_path, std::string& error) {
+std::expected<void, std::string> Renderer::init(const std::string& font_path) {
     if (impl_->ready) {
-        return true;
+        return {};
     }
-    if (!impl_->initialize(font_path, error)) {
+    if (auto initialized = impl_->initialize(font_path); !initialized) {
         impl_->destroy();
-        return false;
+        return std::unexpected(initialized.error());
     }
-    return true;
+    return {};
 }
 
 void Renderer::render(const vq::game::Game& game, int width, int height) {

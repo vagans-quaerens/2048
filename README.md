@@ -100,7 +100,8 @@ days. See `docs/decisions/0002-ci-and-artifacts.md`.
 - `docs/decisions/` — architecture and workflow decision records
   (`0001-tech-stack.md`, `0002-ci-and-artifacts.md`,
   `0003-unified-entry-points.md`, `0005-testing-with-googletest.md`,
-  `0006-namespace-conventions.md`).
+  `0006-namespace-conventions.md`, `0007-cpp23.md`,
+  `0008-expected-error-handling.md`).
 
 ## License
 

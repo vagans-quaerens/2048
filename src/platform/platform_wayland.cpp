@@ -11,6 +11,7 @@
 #include <cstring>
 #include <deque>
 #include <dlfcn.h>
+#include <expected>
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/mman.h>
@@ -322,7 +323,7 @@ struct WaylandWindow : Window {
         self->events.push_back(ev);
     }
 
-    bool init_egl(std::string& error) {
+    [[nodiscard]] std::expected<void, std::string> init_egl() {
         auto get_platform_display = reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(
             eglGetProcAddress("eglGetPlatformDisplayEXT"));
         if (get_platform_display != nullptr) {
@@ -332,18 +333,15 @@ struct WaylandWindow : Window {
             egl_display = eglGetDisplay(reinterpret_cast<EGLNativeDisplayType>(display));
         }
         if (egl_display == EGL_NO_DISPLAY) {
-            error = "eglGetDisplay failed";
-            return false;
+            return std::unexpected("eglGetDisplay failed");
         }
         EGLint major = 0;
         EGLint minor = 0;
         if (!eglInitialize(egl_display, &major, &minor)) {
-            error = "eglInitialize failed";
-            return false;
+            return std::unexpected("eglInitialize failed");
         }
         if (!eglBindAPI(EGL_OPENGL_API)) {
-            error = "eglBindAPI(EGL_OPENGL_API) failed";
-            return false;
+            return std::unexpected("eglBindAPI(EGL_OPENGL_API) failed");
         }
         const EGLint config_attribs[] = {
             EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
@@ -357,21 +355,18 @@ struct WaylandWindow : Window {
         EGLint num_configs = 0;
         if (!eglChooseConfig(egl_display, config_attribs, &config, 1, &num_configs) ||
             num_configs < 1) {
-            error = "eglChooseConfig failed";
-            return false;
+            return std::unexpected("eglChooseConfig failed");
         }
         egl_config = config;
         egl_window = wl_egl_window_create(surface, width_, height_);
         if (egl_window == nullptr) {
-            error = "wl_egl_window_create failed";
-            return false;
+            return std::unexpected("wl_egl_window_create failed");
         }
         egl_surface = eglCreateWindowSurface(
             egl_display, egl_config,
             reinterpret_cast<EGLNativeWindowType>(egl_window), nullptr);
         if (egl_surface == EGL_NO_SURFACE) {
-            error = "eglCreateWindowSurface failed";
-            return false;
+            return std::unexpected("eglCreateWindowSurface failed");
         }
         const EGLint context_attribs[] = {
             EGL_CONTEXT_MAJOR_VERSION, 3,
@@ -382,29 +377,25 @@ struct WaylandWindow : Window {
         egl_context = eglCreateContext(egl_display, egl_config, EGL_NO_CONTEXT,
                                        context_attribs);
         if (egl_context == EGL_NO_CONTEXT) {
-            error = "eglCreateContext(OpenGL 3.3 core) failed";
-            return false;
+            return std::unexpected("eglCreateContext(OpenGL 3.3 core) failed");
         }
         if (!eglMakeCurrent(egl_display, egl_surface, egl_surface, egl_context)) {
-            error = "eglMakeCurrent failed";
-            return false;
+            return std::unexpected("eglMakeCurrent failed");
         }
         eglSwapInterval(egl_display, 1);
-        return true;
+        return {};
     }
 
-    bool initialize(const Config& config, std::string& error) {
+    [[nodiscard]] std::expected<void, std::string> initialize(const Config& config) {
         width_ = config.width > 0 ? config.width : 600;
         height_ = config.height > 0 ? config.height : 700;
         display = wl_display_connect(nullptr);
         if (display == nullptr) {
-            error = "wl_display_connect failed (is WAYLAND_DISPLAY set?)";
-            return false;
+            return std::unexpected("wl_display_connect failed (is WAYLAND_DISPLAY set?)");
         }
         xkb_ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
         if (xkb_ctx == nullptr) {
-            error = "xkb_context_new failed";
-            return false;
+            return std::unexpected("xkb_context_new failed");
         }
         registry = wl_display_get_registry(display);
         static const wl_registry_listener registry_listener = {
@@ -413,21 +404,17 @@ struct WaylandWindow : Window {
         };
         wl_registry_add_listener(registry, &registry_listener, this);
         if (wl_display_roundtrip(display) < 0) {
-            error = "wl_display_roundtrip failed while binding globals";
-            return false;
+            return std::unexpected("wl_display_roundtrip failed while binding globals");
         }
         if (wl_display_roundtrip(display) < 0) {
-            error = "wl_display_roundtrip failed while reading seat capabilities";
-            return false;
+            return std::unexpected("wl_display_roundtrip failed while reading seat capabilities");
         }
         if (compositor == nullptr || wm_base == nullptr) {
-            error = "compositor does not provide wl_compositor/xdg_wm_base";
-            return false;
+            return std::unexpected("compositor does not provide wl_compositor/xdg_wm_base");
         }
         surface = wl_compositor_create_surface(compositor);
         if (surface == nullptr) {
-            error = "wl_compositor_create_surface failed";
-            return false;
+            return std::unexpected("wl_compositor_create_surface failed");
         }
         xdg_surface_obj = xdg_wm_base_get_xdg_surface(wm_base, surface);
         static const xdg_surface_listener surface_listener = {
@@ -446,17 +433,16 @@ struct WaylandWindow : Window {
         xdg_toplevel_set_app_id(toplevel, "game2048");
         wl_surface_commit(surface);
         if (wl_display_roundtrip(display) < 0) {
-            error = "wl_display_roundtrip failed while waiting for configure";
-            return false;
+            return std::unexpected("wl_display_roundtrip failed while waiting for configure");
         }
         if (pending_width > 0 && pending_height > 0) {
             width_ = pending_width;
             height_ = pending_height;
         }
-        if (!init_egl(error)) {
-            return false;
+        if (auto egl = init_egl(); !egl) {
+            return std::unexpected(egl.error());
         }
-        return true;
+        return {};
     }
 
     bool dispatch_nonblocking() {
@@ -582,13 +568,13 @@ std::string executable_dir() {
     return path.substr(0, slash);
 }
 
-std::unique_ptr<Window> create_window(const Config& config, const PlatformContext&,
-                                       std::string& error) {
+std::expected<std::unique_ptr<Window>, std::string> create_window(
+    const Config& config, const PlatformContext&) {
     auto window = std::make_unique<WaylandWindow>();
-    if (!window->initialize(config, error)) {
-        return nullptr;
+    if (auto initialized = window->initialize(config); !initialized) {
+        return std::unexpected(initialized.error());
     }
-    return window;
+    return std::unique_ptr<Window>(std::move(window));
 }
 
 } // namespace vq::platform

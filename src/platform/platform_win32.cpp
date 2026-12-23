@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstring>
 #include <deque>
+#include <expected>
 #include <string>
 
 #ifndef WGL_CONTEXT_MAJOR_VERSION_ARB
@@ -154,7 +155,7 @@ struct Win32Window : Window {
         }
     }
 
-    bool initialize(const Config& config, std::string& error) {
+    [[nodiscard]] std::expected<void, std::string> initialize(const Config& config) {
         SetProcessDPIAware();
         HINSTANCE instance = GetModuleHandleW(nullptr);
         WNDCLASSW wc{};
@@ -182,16 +183,14 @@ struct Win32Window : Window {
                                CW_USEDEFAULT, CW_USEDEFAULT, rect.right - rect.left,
                                rect.bottom - rect.top, nullptr, nullptr, instance, this);
         if (hwnd == nullptr) {
-            error = "CreateWindowExW failed";
-            return false;
+            return std::unexpected("CreateWindowExW failed");
         }
         ShowWindow(hwnd, SW_SHOW);
         UpdateWindow(hwnd);
 
         hdc = GetDC(hwnd);
         if (hdc == nullptr) {
-            error = "GetDC failed";
-            return false;
+            return std::unexpected("GetDC failed");
         }
         PIXELFORMATDESCRIPTOR pfd{};
         pfd.nSize = sizeof(pfd);
@@ -202,19 +201,16 @@ struct Win32Window : Window {
         pfd.iLayerType = PFD_MAIN_PLANE;
         const int pixel_format = ChoosePixelFormat(hdc, &pfd);
         if (pixel_format == 0 || !SetPixelFormat(hdc, pixel_format, &pfd)) {
-            error = "SetPixelFormat failed";
-            return false;
+            return std::unexpected("SetPixelFormat failed");
         }
         legacy_glrc = wglCreateContext(hdc);
         if (legacy_glrc == nullptr || !wglMakeCurrent(hdc, legacy_glrc)) {
-            error = "Could not create a temporary WGL context";
-            return false;
+            return std::unexpected("Could not create a temporary WGL context");
         }
         const auto create_attribs = reinterpret_cast<PFNWGLCREATECONTEXTATTRIBSARBPROC>(
             wglGetProcAddress("wglCreateContextAttribsARB"));
         if (create_attribs == nullptr) {
-            error = "WGL_ARB_create_context is not available";
-            return false;
+            return std::unexpected("WGL_ARB_create_context is not available");
         }
         const int attribs[] = {
             WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
@@ -224,8 +220,7 @@ struct Win32Window : Window {
         };
         glrc = create_attribs(hdc, nullptr, attribs);
         if (glrc == nullptr) {
-            error = "wglCreateContextAttribsARB(OpenGL 3.3 core) failed";
-            return false;
+            return std::unexpected("wglCreateContextAttribsARB(OpenGL 3.3 core) failed");
         }
         wglMakeCurrent(hdc, glrc);
         wglDeleteContext(legacy_glrc);
@@ -238,7 +233,7 @@ struct Win32Window : Window {
         if (swap_interval != nullptr) {
             swap_interval(1);
         }
-        return true;
+        return {};
     }
 
     bool poll_event(Event& out) override {
@@ -305,13 +300,13 @@ std::string executable_dir() {
     return path.substr(0, slash);
 }
 
-std::unique_ptr<Window> create_window(const Config& config, const PlatformContext&,
-                                       std::string& error) {
+std::expected<std::unique_ptr<Window>, std::string> create_window(
+    const Config& config, const PlatformContext&) {
     auto window = std::make_unique<Win32Window>();
-    if (!window->initialize(config, error)) {
-        return nullptr;
+    if (auto initialized = window->initialize(config); !initialized) {
+        return std::unexpected(initialized.error());
     }
-    return window;
+    return std::unique_ptr<Window>(std::move(window));
 }
 
 } // namespace vq::platform

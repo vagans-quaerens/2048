@@ -1,5 +1,7 @@
 # 0001 - Tech Stack and Platform Layer
 
+> Note: The C++ standard was later updated to C++23 by ADR 0007.
+
 - **Status:** Accepted
 - **Date:** 2026-12-17
 
